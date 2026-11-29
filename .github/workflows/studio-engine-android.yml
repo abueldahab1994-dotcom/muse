@@ -1,0 +1,70 @@
+# Studio on-device engine — builds libstudio_gen.so (upstream
+# leejet/stable-diffusion.cpp, CPU-only, arm64-v8a) for Studio's on-device
+# SD 1.5 image generation. Runs only when studio-engine files change (or
+# manually). Publishes the .so as a GitHub Release asset so it can be
+# downloaded without any token (Jarvis is a public repo).
+name: studio-engine-android
+
+on:
+  push:
+    paths:
+      - 'studio-engine/**'
+      - '.github/workflows/studio-engine-android.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Android NDK r27c
+        uses: nttld/setup-ndk@v1
+        with:
+          ndk-version: r27c
+
+      - name: Clone stable-diffusion.cpp (upstream, ggml submodule only)
+        run: |
+          git clone --depth 1 https://github.com/leejet/stable-diffusion.cpp studio-engine/jni/sd.cpp
+          cd studio-engine/jni/sd.cpp
+          git submodule update --init --depth 1 ggml
+
+      - name: Configure (CPU-only, arm64-v8a)
+        run: |
+          cmake -S studio-engine/jni -B build-android \
+            -G Ninja \
+            -DCMAKE_TOOLCHAIN_FILE=$ANDROID_NDK_HOME/build/cmake/android.toolchain.cmake \
+            -DANDROID_ABI=arm64-v8a \
+            -DANDROID_PLATFORM=android-28 \
+            -DANDROID_STL=c++_shared \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DSD_BUILD_EXAMPLES=OFF \
+            -DSD_WEBP=OFF -DSD_WEBM=OFF \
+            -DSD_VULKAN=OFF -DSD_OPENCL=OFF -DSD_CUDA=OFF -DSD_SYCL=OFF \
+            -DSD_METAL=OFF -DSD_HIPBLAS=OFF -DSD_MUSA=OFF \
+            -DSD_BUILD_SHARED_LIBS=OFF
+
+      - name: Build libstudio_gen.so
+        run: cmake --build build-android -j 4 --target studio_gen
+
+      - name: Verify the .so
+        run: |
+          SO=$(find build-android -name "libstudio_gen.so" | head -1)
+          test -n "$SO" || { echo "libstudio_gen.so NOT BUILT"; exit 1; }
+          echo "SO=$SO" >> $GITHUB_ENV
+          ls -lh "$SO"
+          file "$SO"
+          $ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm -D "$SO" | grep Java_com_ayoush_studio_StudioGen || { echo "JNI symbols missing"; exit 1; }
+
+      - name: Publish release with the .so
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="studio-engine-${{ github.run_number }}"
+          gh release create "$TAG" \
+            --title "Studio engine build #${{ github.run_number }}" \
+            --notes "libstudio_gen.so — upstream stable-diffusion.cpp (CPU-only, arm64-v8a) for Studio on-device SD 1.5 image generation." \
+            "$SO"
