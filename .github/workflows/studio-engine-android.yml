@@ -50,6 +50,17 @@ jobs:
       - name: Build libstudio_gen.so
         run: cmake --build build-android -j 4 --target studio_gen
 
+      - name: Strip the .so (NDK llvm-strip)
+        run: |
+          SO=$(find build-android -name "libstudio_gen.so" | head -1)
+          test -n "$SO" || { echo "libstudio_gen.so NOT BUILT"; exit 1; }
+          STRIP="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip"
+          test -x "$STRIP" || STRIP=$(find "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt" -name "llvm-strip" -type f | head -1)
+          test -n "$STRIP" || { echo "llvm-strip not found"; exit 1; }
+          echo "unstripped:"; ls -lh "$SO"
+          "$STRIP" --strip-debug --strip-unneeded "$SO"
+          echo "stripped:"; ls -lh "$SO"; file "$SO"
+
       - name: Verify the .so
         run: |
           SO=$(find build-android -name "libstudio_gen.so" | head -1)
