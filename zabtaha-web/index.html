@@ -338,24 +338,27 @@ window.fetchDone=(id,status,body,finalUrl)=>{let w=fetchWait[id];if(w){delete fe
 function fetchPage(url){return new Promise(res=>{if(window.Android&&Android.fetchUrl){let id='f'+(++fetchSeq);fetchWait[id]=res;Android.fetchUrl(id,url);setTimeout(()=>{if(fetchWait[id]){delete fetchWait[id];res({status:0,body:''})}},25000)}
  else fetch(url).then(async r=>res({status:r.status,body:await r.text(),finalUrl:r.url})).catch(()=>res({status:0,body:'',finalUrl:''}))})}
 function normTxt(x){return String(x||'').toUpperCase().replace(/[^A-Z0-9]/g,'')}
-function parsePrice(html,model){
+function saneVsErp(v,erp){v=+v;erp=+erp;if(!(v>=300&&v<=500000))return false;if(!(erp>1))return true;let ratio=v/erp;return ratio>=0.45&&ratio<=2.2}
+function parsePrice(html,model,erp){
  let txt=String(html||'').replace(/<script[\s\S]*?<\/script>/gi,' ').replace(/<style[\s\S]*?<\/style>/gi,' ').replace(/<[^>]+>/g,' ').replace(/&nbsp;/gi,' ')
   .replace(/[\u0660-\u0669]/g,d=>d.charCodeAt(0)-0x660).replace(/[\u06F0-\u06F9]/g,d=>d.charCodeAt(0)-0x6F0).replace(/\u066C/g,',').replace(/\u066B/g,'.');
  if(/captcha|are you a robot|حدث خطأ عند محاولة معالجة طلبك|access denied|verify you are human|أثبت أنك لست روبوت/i.test(txt))return{status:'محجوب',captcha:true};
  let prices=[],seller='';
- const isInstall=(seg,start,end)=>{let after=seg.slice(end,end+18),before=seg.slice(Math.max(0,start-22),start);
-  return /^\s*(\/\s*(month|شهر)|شهري|قسط|monthly|per month)/i.test(after)||/(قسط|تقسيط|شهري|installment|monthly)\D{0,12}$/i.test(before)};
+ const _md=String(model||'').replace(/\D/g,'');
+ const isModelNum=v=>{let d=String(Math.round(v));return d.length>=4&&_md.length>=4&&_md.includes(d)};
+ const isInstall=(seg,start,end)=>{let after=seg.slice(end,end+45),before=seg.slice(Math.max(0,start-45),start);
+  return /(\/\s*(month|شهر)|شهري|قسط|تقسيط|monthly|per month|installment|دفعة|على\s*\d+\s*(شهر|شهور)|x\s*\d+\s*(month|شهر))/i.test(after)||/(قسط|تقسيط|شهري|installment|monthly|دفعة|بدفعة|مقدم)\D{0,25}$/i.test(before)};
  const collect=seg=>{
   let out=[],m;const priceRe=/(?:EGP|جنيه|ج\.م|£)\s*([0-9][0-9,]{2,8}(?:\.[0-9]{1,2})?)|([0-9][0-9,]{2,8}(?:\.[0-9]{1,2})?)\s*(?:EGP|جنيه|ج\.م)/gi;
   while((m=priceRe.exec(seg))){let v=parseFloat((m[1]||m[2]).replace(/,/g,''));
    if(isInstall(seg,m.index,m.index+m[0].length))continue;
-   if(v>=300&&v<=500000)out.push(v)}
+   if(saneVsErp(v,erp)&&!isModelNum(v))out.push(v)}
   if(!out.length){let re2=/\b([0-9]{1,3}(?:,[0-9]{3})+(?:\.[0-9]{1,2})?|[0-9]{4,6}(?:\.[0-9]{2})?)\b/g;
    while((m=re2.exec(seg))){let v=parseFloat(m[1].replace(/,/g,''));
     if(isInstall(seg,m.index,m.index+m[0].length))continue;
     let ctx=seg.slice(Math.max(0,m.index-25),m.index+m[0].length+25);
     if(/%|خصم|discount/i.test(ctx))continue;
-    if(v>=300&&v<=500000)out.push(v)}}
+    if(saneVsErp(v,erp)&&!isModelNum(v))out.push(v)}}
   return out};
  if(model){
   let groups=String(model).toUpperCase().split(/[^A-Z0-9]+/).filter(Boolean);
@@ -377,7 +380,7 @@ function parsePrice(html,model){
    if(!found.length&&idx>0){let pre=txt.slice(Math.max(0,idx-200),idx);found=collect(pre)}
    prices.push(...found);
    let sm=seg.match(/(?:Sold by|يباع بواسطة|البائع)\s*[:：]?\s*([^\n|]{2,40})/i);if(sm&&!seller)seller=sm[1].trim().split(/\s{2,}|Zanussi|Samsung|Fresh|Beko|Haier/i)[0].trim().slice(0,40)});
-  if(!prices.length)return{status:'مش موجود'};
+  if(!prices.length)return{status:'سعر مستخرج غير منطقي قصاد ERP — اترفض',rejected:true};
  }else prices=collect(txt);
  if(!prices.length)return{status:'مش موجود'};
  return{status:'تمام',price:Math.min(...prices),seller}}
@@ -410,7 +413,7 @@ function nameMatchPrice(html,r){
  let words=String(r.name||'').split(/\s+/).filter(w=>w.length>3);
  let hits=words.filter(w=>txt.includes(w)).length;
  if(words.length&&hits/Math.max(1,words.length)<0.5)return{status:'مش موجود'};
- let p=parsePrice(html,'');return p.price?{status:'تمام (بالاسم)',price:p.price,seller:p.seller||''}:{status:'مش موجود'}}
+ let p=parsePrice(html,'',r.price);return p.price?{status:'تمام (بالاسم)',price:p.price,seller:p.seller||''}:{status:'مش موجود'}}
 async function refreshOne(r,plat,base){
  let key=(r.model||r.sku)+'|'+plat,old=radarCache[key];
  if(old&&old.price&&old.source&&old.source.includes('شيت')){/* keep feed price, still try refresh below */}
@@ -421,7 +424,7 @@ async function refreshOne(r,plat,base){
    let actual=platformFromUrl(finalUrl||url);
    if(actual&&actual!==plat){sawBlocked++;continue}
    if(status>=200&&status<400){sawSuccess++;
-     out=parsePrice(body,r.model);
+     out=parsePrice(body,r.model,r.price);
      if(out.captcha){sawBlocked++;out={status:'محجوب'};continue}
      if(!out.price)out=nameMatchPrice(body,r);
      if(out.price)break;
@@ -430,7 +433,7 @@ async function refreshOne(r,plat,base){
   if(out.price)break;
   await new Promise(x=>setTimeout(x,delayMs(1)));
  }
- if(!out.price)out={status:sawSuccess?'مش موجود بعد بحث بكل الصيغ':'محظور/تعذر — لسه ما اتفحصش صح'};
+ if(!out.price)out={status:out.rejected?out.status:(sawSuccess?'مش موجود بعد بحث بكل الصيغ':'محظور/تعذر — لسه ما اتفحصش صح'),rejected:!!out.rejected};
  let rec={...out,platform:plat,link:lastUrl,time:new Date().toISOString(),source:'بحث ويب بصيغ الموديل والاسم'};
  if(old&&old.price&&!rec.price){rec={...old,status:old.status||'تمام',note:'آخر فحص: '+out.status}}
  radarCache[key]=rec;localStorage.setItem('radarCache',JSON.stringify(radarCache));
@@ -490,7 +493,7 @@ async function extractItem(it){
   if(out.error)return{status:'تعذر الاتصال'};
   let actual=platformFromUrl(out.url);
   if(!actual)return{status:'محجوب'};
-  let parsed=parsePrice(out.text,it.model);
+  let parsed=parsePrice(out.text,it.model,(rows[it.i]||{}).price);
   if(parsed.captcha)return parsed;
   if(!parsed.price&&!it.resumeInPage&&(it.pageRetries||0)<1){it.pageRetries=(it.pageRetries||0)+1;it.resumeInPage=true;
    qProgress('الصفحة لسه بتحمل على '+it.plat+' — بيستنى ويستخرج تاني لوحده...');
@@ -753,7 +756,7 @@ nameMatchPrice=function(html,r){let p=_nameMatch(html,r);if(p.price||p.captcha)r
  let nums=(String(r.name||'').match(/\d{2,3}/g)||[]);
  let brandOk=brandEn&&new RegExp(brandEn.replace('+','\+'),'i').test(txt);
  let specOk=nums.some(n=>txt.includes(n));
- if(brandOk&&specOk){let q=parsePrice(html,'');if(q.price)return{status:'تمام (براند+مواصفة)',price:q.price,seller:q.seller||''}}
+ if(brandOk&&specOk){let q=parsePrice(html,'',r.price);if(q.price)return{status:'تمام (براند+مواصفة)',price:q.price,seller:q.seller||''}}
  return p};
 // Parallel fast queue (web): 4 workers, cache skip <30min, speed/ETA progress
 let webQ={running:false,paused:false,stopped:false};
@@ -822,7 +825,7 @@ refreshOne=async function(r,plat){
   let pages=await Promise.all(urls.map(u=>fetchPage(u)));
   for(let i=0;i<pages.length;i++){let pg=pages[i];lastUrl=urls[i];
    if(pg.status>=200&&pg.status<400){sawSuccess++;route=pg.route||route;
-    out=parsePrice(pg.body,model);
+    out=parsePrice(pg.body,model,r.price);
     if(out.captcha){sawBlocked++;out={status:'محجوب'};continue}
     if(!out.price&&qi>0)out=nameMatchPrice(pg.body,r);
     if(out.price)break;
@@ -830,7 +833,7 @@ refreshOne=async function(r,plat){
   if(out.price)break;
   if(qi===0&&!sawSuccess)break; // blocked: don't burn 5 variants x routes
  }
- if(!out.price)out={status:sawSuccess?'مش موجود بعد بحث بكل الصيغ':'محظور/تعذر — لسه ما اتفحصش صح'};
+ if(!out.price)out={status:out.rejected?out.status:(sawSuccess?'مش موجود بعد بحث بكل الصيغ':'محظور/تعذر — لسه ما اتفحصش صح'),rejected:!!out.rejected};
  let rec={...out,platform:plat,link:lastUrl,time:new Date().toISOString(),source:'بحث حي سريع'+(route?' عبر '+route:'')};
  if(old&&old.price&&!rec.price)rec={...old,note:'آخر فحص: '+out.status+' '+new Date().toLocaleTimeString('ar-EG')};
  radarCache[key]=rec;try{localStorage.setItem('radarCache',JSON.stringify(radarCache))}catch(e){}
@@ -889,7 +892,7 @@ function aiOpenSearches(){let q=document.getElementById('aiQuery').value.trim();
 function aiPasteSave(){let txt=document.getElementById('aiPaste').value,q=document.getElementById('aiQuery').value.trim().toUpperCase();
  let r=rows.find(x=>(modelOf(x)||'').toUpperCase()===q||x.sku===q);if(!r){alert('مش لاقي المنتج ده في ERP');return}
  let url=(txt.match(/https?:\/\/\S+/)||[])[0]||'',plat=platformFromUrl(url);
- let p=parsePrice(txt,modelOf(r));if(!p.price)p=parsePrice(txt,'');
+ let p=parsePrice(txt,modelOf(r),r.price);if(!p.price)p=parsePrice(txt,'',r.price);
  if(!plat){alert('الزق رابط المنصة مع السعر عشان أعرف المنصة');return}
  if(!p.price){alert('مش شايف سعر واضح في اللي لزقته');return}
  saveRadar((modelOf(r)||r.sku)+'|'+plat,{status:'تمام (لزق يدوي مؤكد)',platform:plat,price:p.price,seller:p.seller||'',link:url,time:new Date().toISOString(),source:'لزق من عماد'});
@@ -1104,6 +1107,38 @@ document.addEventListener('DOMContentLoaded',()=>{let d=document.getElementById(
   out.textContent=r.name+' | '+model+'\nERP '+fmt(r.price)+' | مخزون '+r.qty+' | عمولة '+(comm*100)+'%\nأقل سعر آمن بعد العمولة: '+fmt(floor)+
    (prices.length?'\nأقل منصة: '+fmt(prices[0][1].price)+' على '+prices[0][0]+'\nمقترح للمراجعة: '+fmt(Math.max(floor,Math.min(prices[0][1].price-1,floor+Math.max(50,Math.round(floor*0.01)))))+' جنيه — ده اقتراح بس، ما اتغيرش أي سعر.':'\nلسه مفيش سعر منصة مؤكد، فالمقترح الحالي هو الحد الآمن بعد العمولة بس.');
  };
+})();
+
+// ZABTAHA_V3_SANITY 2026-12-19: reject installment/model-number/insane extracted prices vs ERP, purge bad live cache
+(function(){
+ function purgeInsane(){
+  if(!(window.rows||rows||[]).length)return 0;
+  const erpByKey={};
+  (window.rows||rows).forEach(r=>{radarKeys(r).forEach(k=>erpByKey[k]=+r.price||+r.oldPrice||0)});
+  let n=0;
+  Object.keys(radarCache).forEach(key=>{
+   const i=key.lastIndexOf('|'); if(i<0)return;
+   const rec=radarCache[key]||{}; if(!rec.price)return;
+   const erp=erpByKey[key.slice(0,i)]; if(!(erp>1))return;
+   const live=/بحث حي|قارئ ذكي|مباشر|Codetabs|AllOrigins/.test(rec.source||'');
+   if(live&&!saneVsErp(rec.price,erp)){
+     radarCache[key]={status:'سعر مستخرج غير منطقي قصاد ERP — اترفض',rejected:true,platform:rec.platform||key.slice(i+1),link:rec.link||'',time:rec.time||new Date().toISOString(),source:'فلتر منطقي قصاد ERP '+fmt(erp)};
+     n++;
+   }
+  });
+  if(n)try{localStorage.setItem('radarCache',JSON.stringify(radarCache))}catch(e){}
+  return n;
+ }
+ window.purgeInsaneRadar=purgeInsane;
+ const oldRenderRadar=window.renderRadar;
+ if(typeof oldRenderRadar==='function'){
+  window.renderRadar=function(){purgeInsane();return oldRenderRadar.apply(this,arguments)};
+ }
+ const oldSeed=window.seedFeed;
+ if(typeof oldSeed==='function'){
+  window.seedFeed=function(){const n=oldSeed.apply(this,arguments);purgeInsane();return n};
+ }
+ document.addEventListener('DOMContentLoaded',()=>{setTimeout(()=>{if(purgeInsane()&&window.renderAll)renderAll()},600)});
 })();
 </script>
 </body></html>
