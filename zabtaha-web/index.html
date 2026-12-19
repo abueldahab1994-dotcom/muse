@@ -55,7 +55,17 @@ main{width:100%;max-width:1600px;margin:0 auto}
 #radarTable td,#radarTable th{min-width:88px;max-width:170px;overflow-wrap:anywhere}
 #radarTable td:nth-child(2),#radarTable th:nth-child(2){min-width:180px;max-width:260px}
 @media(min-width:768px){main{padding:16px 20px 120px}#radarTable{font-size:.88rem}}
-@media(max-width:767px){#radarTable{min-width:1040px}#radarTable td,#radarTable th{min-width:112px}}
+@media(max-width:767px){
+main{padding:10px 8px 150px}.card{padding:10px}
+#radarScroll{overflow:visible;border:0;background:transparent}
+#radarTable,#radarTable tbody,#radarTable tr,#radarTable td{display:block;width:100%!important;min-width:0!important;max-width:100%!important}
+#radarTable tr:first-child{display:none}
+#radarTable tr{background:var(--card);border:1px solid var(--line);border-radius:14px;margin:0 0 12px;padding:6px 10px;overflow:hidden}
+#radarTable td{position:static!important;border-bottom:1px solid var(--line);padding:8px 2px;overflow-wrap:anywhere;box-shadow:none!important}
+#radarTable td:last-child{border-bottom:0}
+#radarTable td[data-label]::before{content:attr(data-label);display:block;color:var(--mut);font-size:.82rem;font-weight:700;margin-bottom:2px}
+#radarTable td:nth-child(2){font-size:1rem}
+}
 </style></head><body>
 <header><h1>ظبطها</h1><p>راجع وظبط ونزّل — من غير رفع تلقائي</p></header>
 <main>
@@ -541,11 +551,11 @@ function refreshRadar(selectedOnly){
  qProgress('بدأ طابور الاستخراج التلقائي');
  runQueue();
 }
-function radarCell(r,plat,i){let c=radarCache[(r.model||r.sku)+'|'+plat];
+function radarKeys(r){let ks=[modelOf(r),r.model,r.sku,extractModel(r.name)];return [...new Set(ks.filter(Boolean))]} function radarGet(r,plat){for(let k of radarKeys(r)){let c=radarCache[k+'|'+plat];if(c&&c.price)return c} for(let k of radarKeys(r)){let c=radarCache[k+'|'+plat];if(c)return c} return null} function radarCell(r,plat,i){let c=radarGet(r,plat);
  if(!c)return'<span class="mut">لسه ما اتفحصش</span>';
  if(!c.price)return'<span class="flag">'+esc(c.status||'تعذر')+'</span>'+(c.status==='محجوب'?'<br><span class="small">هيتعاد من زرار «إعادة اللي فشل»</span>':'')+'<br><span class="mut small">'+new Date(c.time).toLocaleString('ar-EG')+'</span>';
  return'<b>'+fmt(c.price)+'</b>'+(c.seller?'<br>'+esc(c.seller):'')+(/^https:\/\//.test(c.link||'')?'<br><a href="'+esc(c.link)+'" target="_blank">الرابط</a>':'')+'<br><span class="mut small">'+esc(c.source||'')+' '+new Date(c.time).toLocaleString('ar-EG')+'</span>'}
-function lowestRadar(r){let best=null;PLATFORMS.forEach(([p])=>{let c=radarCache[(r.model||r.sku)+'|'+p];if(c&&c.price&&(!best||c.price<best.price))best={plat:p,...c}});return best}
+function lowestRadar(r){let best=null;PLATFORMS.forEach(([p])=>{let c=radarGet(r,p);if(c&&c.price&&(!best||c.price<best.price))best={plat:p,...c}});return best}
 function approveSuggested(i){let r=rows[i],b=lowestRadar(r);if(!b)return;
  r.market=b.price;r.marketLink=b.link;r.suggested=b.price+1;r.decision='موافق على المقترح';
  log('موافقة سعر مقترح '+r.sku+' '+fmt(r.suggested)+' (أقل منافس '+b.plat+' '+fmt(b.price)+')');
@@ -555,8 +565,8 @@ function renderRadar(){let t=$('radarTable');if(!t)return;
  let q=($('radarSearch')?.value||'').toLowerCase();t.innerHTML=head+rows.map((r,i)=>[r,i]).filter(([r])=>!q||[r.sku,r.name,r.model].join(' ').toLowerCase().includes(q)).sort((a,b)=>(b[0].fav?1:0)-(a[0].fav?1:0)).slice(0,200).map(([r,i])=>{let b=lowestRadar(r);
   return'<tr><td><input type="checkbox" '+(r.radarSel?'checked':'')+' onchange="rows['+i+'].radarSel=this.checked"></td>'+
   '<td>'+starBtn(r,i)+'<br><b>'+esc(r.sku)+'</b><br>'+esc(r.name)+'<br><span class="mut">موديل '+esc(r.model||'؟')+' | ERP '+fmt(r.oldPrice)+'</span></td>'+
-  PLATFORMS.map(p=>'<td>'+radarCell(r,p[0],i)+'</td>').join('')+
-  '<td>'+(b?'<b>'+b.plat+' '+fmt(b.price)+'</b><br>مقترح: '+fmt(b.price+1)+'<br><button class="alt" onclick="approveSuggested('+i+')">وافق على المقترح</button>':'<span class="mut">—</span>')+'</td></tr>'}).join('')}
+  PLATFORMS.map(p=>'<td data-label="'+p[0]+'">'+radarCell(r,p[0],i)+'</td>').join('')+
+   '<td data-label="الأقل والمقترح">'+(b?'<b>'+b.plat+' '+fmt(b.price)+'</b><br>مقترح: '+fmt(b.price+1)+'<br><button class="alt" onclick="approveSuggested('+i+')">وافق على المقترح</button>':'<b>ERP '+fmt(r.oldPrice||r.price)+'</b><br><span class="mut">لسه مفيش سعر منصة مؤكد — حدّث الأسعار، و«مش موجود» بس بعد بحث كامل</span>')+'</td></tr>'}).join('')}
 function saveRadarSettings(){saveSettings();startRadarTimer();alert('اتحفظ. الفحص الدوري بيشتغل طول ما التطبيق مفتوح؛ أندرويد ممكن يوقفه لو قفلت التطبيق.')}
 function startRadarTimer(){if(radarTimer)clearInterval(radarTimer);let mins=+$('radarMins').value||0;
  if(mins>0)radarTimer=setInterval(()=>{if(rows.some(r=>r.radarSel))refreshRadar(true)},mins*60000)}
@@ -861,7 +871,7 @@ seedFeed=function(){let bySku={};rows.forEach(r=>bySku[r.sku]=r);let n=0;
    let key=(modelOf(r)||r.sku)+'|'+plat,old=radarCache[key];
    let feedTime=(v.date||'2026-12-19')+'T18:41:00';
    if(!old||!old.price||new Date(feedTime)>new Date(old.time||0)||/شيت/.test(old.source||'')){
-    radarCache[key]={status:'تمام ('+(v.status||'فيد مؤكد')+')',platform:plat,price:v.price,seller:v.seller||'',link:v.url||searchUrl(plat,modelOf(r)||sku),time:feedTime,source:(v.source||'فيد مؤكد')};n++}})}); 
+    let rec={status:'تمام ('+(v.status||'فيد مؤكد')+')',platform:plat,price:v.price,seller:v.seller||'',link:v.url||searchUrl(plat,modelOf(r)||sku),time:feedTime,source:(v.source||'فيد مؤكد')};radarKeys(r).forEach(k=>radarCache[k+'|'+plat]=rec);n++}})}); 
  try{localStorage.setItem('radarCache',JSON.stringify(radarCache))}catch(e){}return n};
 // poll every 30s, update counts too
 pollFeed=async function(){try{let r=await fetch('prices.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;let feed=await r.json();
