@@ -25,6 +25,7 @@ jobs:
         run: |
           mkdir -p _site/zabtaha-web
           cp zabtaha-web/index.html _site/zabtaha-web/index.html
+          cp zabtaha-web/prices.json _site/zabtaha-web/prices.json
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
