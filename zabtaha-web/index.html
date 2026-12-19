@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ظبطها — منتجات ومنصات وأسعار</title>
+<meta name="description" content="ظبطها: استيراد ERP محلي، بحث وفلاتر، مفضلة، رادار أسعار المنصات، تقارير وتصدير Excel.">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
+<style>
+*{box-sizing:border-box}html,body{overflow-x:hidden}
+:root{--bg:#f4f6f8;--card:#fff;--ink:#10202e;--mut:#63707c;--line:#dde4ea;--navy:#0e2233;--teal:#007a6c;--teal2:#e6f4f1;--amber:#b45309;--amberbg:#fdf3e3;--red:#b42318;--redbg:#fdecea;--green:#067647;--greenbg:#e6f4ea;--blue:#175cd3;--bluebg:#eaf1fe}
+body{margin:0;font-family:system-ui,"Segoe UI",Tahoma,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.55}
+header{background:var(--navy);color:#dbe7f1;padding:18px 16px 14px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 12px}
+header .wrap{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.logo{width:52px;height:52px;border-radius:14px;background:var(--teal);color:#fff;display:grid;place-items:center;font-size:28px;font-weight:800;flex:none}
+h1{margin:0;font-size:28px;color:#fff}header p{margin:2px 0 0;font-size:13.5px}
+.privacy{margin-inline-start:auto;background:#14334d;border:1px solid #24506f;border-radius:10px;padding:8px 12px;font-size:13px;max-width:340px}
+nav.tabs{position:sticky;top:0;z-index:20;background:#fff;border-bottom:1px solid var(--line)}
+nav.tabs .wrap{display:flex;gap:6px;flex-wrap:wrap;padding-top:8px;padding-bottom:8px}
+nav.tabs button{flex:1 1 auto;min-width:0;border:1px solid var(--line);background:#fff;border-radius:999px;padding:8px 16px;font:inherit;font-weight:700;cursor:pointer;color:var(--ink)}
+nav.tabs button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+main{padding:14px 0 40px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:12px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+.kpi b{font-size:22px;display:block}.kpi span{color:var(--mut);font-size:13px}
+.kpi.teal b{color:var(--teal)}.kpi.amber b{color:var(--amber)}.kpi.red b{color:var(--red)}.kpi.blue b{color:var(--blue)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.card h2{margin:0 0 10px;font-size:18px}.card h3{margin:14px 0 8px;font-size:15px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+button,.btn{font:inherit;font-weight:700;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--ink);padding:9px 14px;cursor:pointer;text-decoration:none;display:inline-block}
+button.primary,.btn.primary{background:var(--teal);border-color:var(--teal);color:#fff}
+button.dark{background:var(--navy);border-color:var(--navy);color:#fff}
+button.danger{color:var(--red);border-color:#f2c6c2}
+button.small{padding:5px 10px;font-size:13px;border-radius:8px}
+input,select,textarea{font:inherit;border:1px solid var(--line);border-radius:10px;padding:9px 11px;background:#fff;color:var(--ink);max-width:100%}
+input[type=search]{flex:1;min-width:180px}
+textarea{width:100%;min-height:110px}
+label{font-size:13px;color:var(--mut);display:block;margin-bottom:4px;font-weight:700}
+.note{color:var(--mut);font-size:13px}.warn{background:var(--amberbg);border:1px solid #f0d9ae;border-radius:10px;padding:10px 12px;font-size:13.5px}
+.ok{background:var(--greenbg);border:1px solid #bfe3cd;border-radius:10px;padding:10px 12px;font-size:13.5px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(255px,100%),1fr));gap:10px}
+.pcard{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:6px}
+.pcard h3{margin:0;font-size:15.5px;line-height:1.45}
+.meta{color:var(--mut);font-size:13px;word-break:break-word}
+.price{font-size:19px;font-weight:800;color:var(--teal)}
+.pill{display:inline-block;border-radius:999px;padding:1px 9px;font-size:12px;font-weight:700;background:var(--teal2);color:var(--teal)}
+.pill.amber{background:var(--amberbg);color:var(--amber)}.pill.red{background:var(--redbg);color:var(--red)}.pill.blue{background:var(--bluebg);color:var(--blue)}.pill.grey{background:#eef1f4;color:var(--mut)}
+.fav{margin-inline-start:auto;background:none;border:none;font-size:22px;padding:2px 6px;color:#c3ccd4;cursor:pointer}
+.fav.on{color:#e8a100}
+details.fields{border:1px dashed var(--line);border-radius:10px;padding:8px 10px}
+details.fields summary{cursor:pointer;font-weight:700;font-size:13.5px}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;margin-top:10px}
+.fgrid input,.fgrid select{width:100%}
+.minmax{display:flex;gap:4px}.minmax input{min-width:0}
+.tblwrap{overflow-x:auto;max-width:100%;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:12px}
+table{border-collapse:collapse;width:100%;font-size:13.5px;background:#fff}
+th,td{border-bottom:1px solid var(--line);padding:8px;text-align:right;vertical-align:top;white-space:nowrap}
+th{background:#f7f9fb;position:sticky;top:0}
+td.wrapcell{white-space:normal;min-width:180px}
+.bar{height:9px;background:#eef1f4;border-radius:99px;overflow:hidden;min-width:90px}
+.bar i{display:block;height:100%;background:var(--teal)}
+.hidden{display:none!important}
+.drop{border:2px dashed #b9c8d4;border-radius:14px;padding:22px;text-align:center;background:#fbfdfe}
+.drop.over{border-color:var(--teal);background:var(--teal2)}
+.plat{display:flex;gap:6px;flex-wrap:wrap}
+.plat a{font-size:12.5px;font-weight:700;text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:4px 10px;color:var(--blue);background:#fff}
+dialog{border:none;border-radius:16px;padding:0;max-width:min(680px,94vw);width:680px}
+dialog::backdrop{background:rgba(10,25,40,.55)}
+.dlg{padding:16px;max-height:86vh;overflow:auto}
+.kv{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}
+.kv div{background:#f7f9fb;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:13.5px;word-break:break-word}
+.kv b{display:block;color:var(--mut);font-size:12px}
+.toast{position:fixed;bottom:16px;inset-inline:16px;margin:auto;max-width:520px;background:var(--navy);color:#fff;border-radius:12px;padding:12px 16px;text-align:center;z-index:50;box-shadow:0 8px 30px rgba(0,0,0,.3)}
+footer{color:var(--mut);font-size:13px;text-align:center;padding:18px}
+.qbar{height:12px;background:#eef1f4;border-radius:99px;overflow:hidden}.qbar i{display:block;height:100%;background:var(--teal);transition:width .3s}
+.qlist{max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:12px}
+.qlist div{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:8px 10px;border-bottom:1px solid var(--line);font-size:13.5px}
+@media(max-width:560px){h1{font-size:23px}.privacy{margin-inline-start:0;max-width:none;width:100%}.grid{grid-template-columns:1fr}.kpis{grid-template-columns:1fr 1fr}header{padding:14px 8px 12px}
+.wrap{padding:0 8px}.card{padding:12px}.kpi{padding:10px}.kpi b{font-size:18px;word-break:break-word}
+nav.tabs .wrap{display:grid;grid-template-columns:1fr 1fr}nav.tabs button{padding:8px 4px;font-size:14px}
+input[type=search]{flex:1 1 100%;min-width:0}.row>select,.row>button{flex:1 1 auto;min-width:0}
+.fgrid{grid-template-columns:1fr 1fr}td.wrapcell{min-width:140px}dialog{max-width:96vw}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<div class="logo">ظ</div>
+<div><h1>ظبطها</h1><p>منتجاتك ومنصاتك وأسعار السوق — في مكان واحد</p></div>
+<div class="privacy">🔒 بياناتك بتفضل على جهازك: الاستيراد والحفظ بيحصلوا محليًا في المتصفح، ومفيش أي بيانات ERP بتترفع أو بتتنشر.</div>
+</div></header>
+
+<nav class="tabs"><div class="wrap" id="tabs">
+<button data-tab="products" class="on">المنتجات</button>
+<button data-tab="radar">رادار الأسعار</button>
+<button data-tab="reports">التقارير</button>
+<button data-tab="io">الاستيراد والتصدير</button>
+</div></nav>
+
+<main class="wrap">
+<section class="kpis" id="kpis"></section>
+
+<!-- PRODUCTS -->
+<section id="tab-products">
+<div class="card">
+<h2>المنتجات <span class="note" id="countNote"></span></h2>
+<div class="row">
+<input type="search" id="q" placeholder="ابحث بالاسم أو الموديل أو الكود أو الباركود أو أي حاجة…">
+<select id="sortSel" aria-label="الترتيب">
+<option value="">ترتيب: الافتراضي</option><option value="priceAsc">السعر: من الأقل</option><option value="priceDesc">السعر: من الأعلى</option>
+<option value="qtyDesc">الكمية: من الأعلى</option><option value="qtyAsc">الكمية: من الأقل</option><option value="nameAsc">الاسم: أ–ي</option>
+</select>
+<button id="favToggle">★ المفضلة بس</button>
+<button id="clearFilters">مسح الفلاتر</button>
+</div>
+<div class="row" style="margin-top:10px">
+<label style="margin:0"><input type="checkbox" id="onlyStock"> المتوفر بس</label>
+<label style="margin:0"><input type="checkbox" id="onlyNoPrice"> من غير سعر</label>
+<label style="margin:0"><input type="checkbox" id="onlyUnder"> أرخص مني في السوق</label>
+<select id="brandSel"><option value="">كل الماركات</option></select>
+<select id="catSel"><option value="">كل الأقسام</option></select>
+</div>
+<details class="fields" style="margin-top:12px"><summary>فلتر لكل حقل من حقول الملف المستورد</summary>
+<div class="fgrid" id="fieldFilters"></div>
+<p class="note">كل حقل في ملفك له فلتر: الحقول اللي قيمها قليلة بتظهر قائمة اختيار، والأرقام ليها «من / إلى»، والنصوص بحث جزئي.</p>
+</details>
+</div>
+<div id="emptyBox" class="card hidden" style="text-align:center;padding:28px">
+<h2>لسه مفيش منتجات</h2>
+<p class="note">استورد ملف ERP (Excel أو CSV) من تبويب «الاستيراد والتصدير»، أو جرّب العينة التجريبية الأول.</p>
+<div class="row" style="justify-content:center"><button class="primary" onclick="goTab('io')">استيراد ملف ERP</button>
+<button onclick="loadSample()">تحميل عينة تجريبية</button></div>
+</div>
+<div class="grid" id="cards"></div>
+<div class="row" style="justify-content:center;margin-top:14px"><button id="moreBtn" class="dark hidden">عرض المزيد</button></div>
+</section>
+
+<!-- RADAR -->
+<section id="tab-radar" class="hidden">
+<div class="card">
+<h2>رادار أسعار المنصات</h2>
+<p class="note">افتح بحث أي منصة على موديل المنتج، وبعدين سجّل السعر اللي شفته يدويًا، أو الصق نص/جدول أسعار واحنا نستخرجه. المقارنة دايمًا مع سعرك في الـERP، ومفيش سعر بيتغيّر لوحده — القرار قرارك.</p>
+<div class="row"><input type="search" id="radarQ" placeholder="ابحث في الرادار بالاسم أو الموديل…">
+<select id="radarFilter"><option value="all">الكل</option><option value="under">أرخص مني</option><option value="priced">ليهم أسعار مسجلة</option><option value="unpriced">من غير أسعار</option><option value="fav">المفضلة</option></select>
+<button class="primary" onclick="exportRadar()">تصدير الرادار Excel</button></div>
+</div>
+
+<div class="card" id="queueCard">
+<h2>طابور تحديث الأسعار</h2>
+<div class="warn"><b>بصراحة:</b> أغلب المنصات بتمنع المتصفح يقرأ صفحاتها من موقع تاني (CORS)، فالتحديث التلقائي الكامل مش متاح من صفحة ويب لوحدها. الطابور بيجرّب تلقائيًا بس لما المنصة تسمح، واللي يتحظر بيتحول لفتح متسلسل: تفتح بحث المنصة، تشوف السعر، وتسجّله أو تلصقه — من غير أي وسيط أو بروكسي يبعت موديلاتك لحد.</div>
+<div class="row" style="margin-top:10px">
+<div><label>نطاق الطابور</label><select id="qScope">
+<option value="fav">المفضلة ★</option><option value="filtered">المنتجات المعروضة بعد الفلاتر</option>
+<option value="under">الأرخص مني في السوق</option><option value="unpriced">من غير أسعار سوق</option><option value="all">كل المنتجات</option></select></div>
+<div><label>أقصى عدد منتجات</label><input type="number" id="qLimit" value="30" min="1" max="500" style="width:100px"></div>
+</div>
+<label style="margin-top:10px">المنصات</label>
+<div class="row" id="qPlats"></div>
+<div class="row" style="margin-top:12px">
+<button class="primary" onclick="buildQueue()">بناء الطابور</button>
+<button class="dark" id="qAutoBtn" onclick="runAutoQueue()" disabled>محاولة تلقائية (CORS بس)</button>
+<button id="qPauseBtn" onclick="pauseQueue()" disabled>إيقاف مؤقت</button>
+<button class="danger" onclick="clearQueue()">تفريغ الطابور</button>
+</div>
+<div id="qStatus" style="margin-top:12px"></div>
+<div id="qManual" class="hidden" style="margin-top:12px;border-top:1px dashed var(--line);padding-top:12px">
+<h3 style="margin-top:0">الفتح المتسلسل اليدوي</h3>
+<p class="note" id="qManualInfo"></p>
+<div class="row">
+<button class="primary" id="qOpenBtn" onclick="openNextManual()">افتح بحث المنصة التالي ↗</button>
+<input type="number" id="qQuickPrice" placeholder="السعر اللي شفته" min="0" step="any" style="flex:1;min-width:130px">
+<button class="dark" onclick="saveManualNext()">حفظ والتالي</button>
+<button onclick="skipManual()">تخطي</button>
+</div>
+<p class="note">أو الصق نص صفحة المنتج/جدول الأسعار في خانة «استخراج أسعار باللصق» تحت، أو استورد ملف أسعار — دي الطرق المضمونة لما CORS يحظر القراءة التلقائية.</p>
+</div>
+<div class="qlist hidden" id="qList" style="margin-top:12px"></div>
+</div>
+<div class="card">
+<h3 style="margin-top:0">استخراج أسعار باللصق</h3>
+<div class="row"><div><label>المنصة</label><select id="pastePlat"></select></div>
+<div style="flex:1;min-width:200px"><label>الصق هنا: كل سطر فيه الموديل والسعر، أو جدول منسوخ من Excel، أو نص صفحة منتج</label>
+<textarea id="pasteBox" placeholder="مثال:&#10;ABC-123   12,499&#10;XYZ900    8,750 جنيه"></textarea></div></div>
+<div class="row" style="margin-top:8px"><button class="dark" onclick="parsePaste()">استخراج ومعاينة</button>
+<button onclick="document.getElementById('priceFile').click()">استيراد ملف أسعار Excel/CSV</button>
+<input type="file" id="priceFile" accept=".xlsx,.xls,.csv" class="hidden"></div>
+<div id="pastePreview"></div>
+</div>
+<div class="tblwrap"><table id="radarTbl"></table></div>
+<div class="row" style="justify-content:center;margin-top:12px"><button id="radarMore" class="dark hidden">عرض المزيد</button></div>
+</section>
+
+<!-- REPORTS -->
+<section id="tab-reports" class="hidden">
+<div class="card"><h2>التقارير</h2><div class="row">
+<button class="primary" onclick="exportReport()">تصدير التقرير Excel</button>
+<button onclick="window.print()">طباعة / حفظ PDF</button></div>
+<div id="reportBody" style="margin-top:12px"></div></div>
+</section>
+
+<!-- IO -->
+<section id="tab-io" class="hidden">
+<div class="card">
+<h2>استيراد ملف ERP</h2>
+<div class="drop" id="drop"><p style="margin:0 0 10px"><b>اسحب ملف Excel أو CSV هنا</b><br><span class="note">أو اختاره من جهازك — الملف بيتقرأ محليًا ومبيطلعش بره المتصفح</span></p>
+<button class="primary" onclick="document.getElementById('erpFile').click()">اختيار ملف ERP</button>
+<input type="file" id="erpFile" accept=".xlsx,.xls,.csv" class="hidden"></div>
+<p class="note">بيتعرف تلقائيًا على أعمدة: الاسم، الموديل، الكود/SKU، الباركود، الماركة، القسم، الكمية/المخزون، سعر البيع، التكلفة — وباقي الأعمدة بتفضل موجودة وبتتفلتر وتتصدّر زي ما هي. لو الملف فيه أكتر من شيت هيتاخد أول شيت فيه بيانات.</p>
+<div class="row"><button onclick="loadSample()">تحميل عينة تجريبية (بيانات وهمية للتجربة)</button>
+<button onclick="downloadTemplate()">تنزيل قالب ERP فاضي Excel</button>
+<button class="danger" onclick="wipeAll()">مسح كل البيانات المحلية</button></div>
+<div id="importMsg" style="margin-top:10px"></div>
+</div>
+<div class="card">
+<h2>تصدير Excel</h2>
+<div class="row">
+<button class="primary" onclick="exportProducts('filtered')">المنتجات المعروضة (بعد الفلاتر)</button>
+<button onclick="exportProducts('all')">كل المنتجات</button>
+<button onclick="exportProducts('fav')">المفضلة</button>
+<button onclick="exportRadar()">رادار الأسعار</button>
+<button onclick="exportReport()">التقرير</button>
+</div>
+<p class="note">التصدير بيطلع ملف .xlsx فيه كل الحقول الأصلية زي ما استوردتها، ومعاه المفضلة وأقل سعر سوق والفرق.</p>
+</div>
+<div class="card"><h2>إزاي تشتغل بيها؟</h2>
+<ol style="margin:0;padding-inline-start:20px">
+<li>صدّر منتجاتك من الـERP Excel أو CSV واستوردها هنا.</li>
+<li>ابحث وفلتر بأي حقل، وعلّم ★ على اللي يهمك.</li>
+<li>من الرادار افتح بحث المنصة على الموديل وسجّل السعر، أو الصق الأسعار مرة واحدة.</li>
+<li>شوف مين أرخص منك وبكام من التقارير، وصدّر Excel وعدّل أسعارك بنفسك.</li></ol></div>
+</section>
+</main>
+<footer>ظبطها — أداة محلية: بياناتك على جهازك، والأسعار المسجلة يدويًا مسؤوليتك تتأكد منها من صفحة المنصة.</footer>
+
+<dialog id="dlg"><div class="dlg" id="dlgBody"></div></dialog>
+<div id="toast" class="toast hidden"></div>
+
+<script>
+"use strict";
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const PLATFORMS=[
+{id:"amazon",name:"أمازون",url:q=>"https://www.amazon.eg/s?k="+encodeURIComponent(q)},
+{id:"noon",name:"نون",url:q=>"https://www.noon.com/egypt-en/search/?q="+encodeURIComponent(q)},
+{id:"jumia",name:"جوميا",url:q=>"https://www.jumia.com.eg/catalog/?q="+encodeURIComponent(q)},
+{id:"raneen",name:"رنين",url:q=>"https://www.raneen.com/catalogsearch/result/?q="+encodeURIComponent(q)},
+{id:"raya",name:"راية",url:q=>"https://www.rayashop.com/ar/search?q="+encodeURIComponent(q)},
+{id:"aman",name:"أمان",url:q=>"https://aman.com.eg/search?q="+encodeURIComponent(q)},
+{id:"cairosales",name:"كايرو سيلز",url:q=>"https://cairosales.com/search?q="+encodeURIComponent(q)}];
+const SAMPLE=[
+{"الاسم":"ثلاجة عينة 350 لتر نوفروست","الموديل":"DEMO-RF350","الكود":"DEMO001","الباركود":"622100000001","الماركة":"ماركة أ","القسم":"ثلاجات","الكمية":6,"سعر البيع":28500,"التكلفة":24900},
+{"الاسم":"غسالة عينة 8 كيلو أوتوماتيك","الموديل":"DEMO-WM8","الكود":"DEMO002","الباركود":"622100000002","الماركة":"ماركة ب","القسم":"غسالات","الكمية":0,"سعر البيع":21999,"التكلفة":19100},
+{"الاسم":"بوتاجاز عينة 5 شعلة 90 سم","الموديل":"DEMO-CK90","الكود":"DEMO003","الباركود":"622100000003","الماركة":"ماركة أ","القسم":"بوتاجازات","الكمية":3,"سعر البيع":24750,"التكلفة":21300},
+{"الاسم":"تكييف عينة 1.5 حصان انفرتر","الموديل":"DEMO-AC15","الكود":"DEMO004","الباركود":"622100000004","الماركة":"ماركة ج","القسم":"تكييفات","الكمية":9,"سعر البيع":32900,"التكلفة":28800},
+{"الاسم":"شاشة عينة 55 بوصة 4K","الموديل":"DEMO-TV55","الكود":"DEMO005","الباركود":"622100000005","الماركة":"ماركة ب","القسم":"شاشات","الكمية":12,"سعر البيع":23499,"التكلفة":20150},
+{"الاسم":"سخان عينة 50 لتر كهرباء","الموديل":"DEMO-WH50","الكود":"DEMO006","الباركود":"622100000006","الماركة":"ماركة ج","القسم":"سخانات","الكمية":20,"سعر البيع":6850,"التكلفة":5600},
+{"الاسم":"خلاط عينة 1.5 لتر 500 وات","الموديل":"DEMO-BL15","الكود":"DEMO007","الباركود":"622100000007","الماركة":"ماركة أ","القسم":"أجهزة مطبخ","الكمية":45,"سعر البيع":1899,"التكلفة":1420},
+{"الاسم":"ميكروويف عينة 25 لتر","الموديل":"DEMO-MW25","الكود":"DEMO008","الباركود":"622100000008","الماركة":"ماركة ب","القسم":"أجهزة مطبخ","الكمية":0,"سعر البيع":0,"التكلفة":6100}];
+let rows=[],fields=[],map={},favs=new Set(),radar={},favOnly=false,shown=60,radarShown=50,pendingPaste=[];
+const LS={get(k,d){try{const v=localStorage.getItem("zabtaha_"+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem("zabtaha_"+k,JSON.stringify(v))}catch(e){toast("مساحة الحفظ المحلي خلصت — البيانات شغالة دلوقتي بس مش هتتحفظ بعد قفل الصفحة")}}};
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function num(v){if(v==null||v==="")return NaN;if(typeof v==="number")return v;const n=parseFloat(String(v).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[,٬\s]/g,"").replace(/[^\d.\-]/g,""));return isNaN(n)?NaN:n}
+function fmt(n){return isNaN(n)?"—":Math.round(n).toLocaleString("en-US")}
+function norm(s){return String(s??"").toLowerCase().replace(/[\s\-_\/]/g,"")}
+function toast(m){const t=$("#toast");t.textContent=m;t.classList.remove("hidden");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.add("hidden"),4200)}
+function goTab(id){$$("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.tab===id));["products","radar","reports","io"].forEach(t=>$("#tab-"+t).classList.toggle("hidden",t!==id));if(id==="reports")renderReport();if(id==="radar")renderRadar();window.scrollTo({top:0,behavior:"smooth"})}
+$("#tabs").addEventListener("click",e=>{const b=e.target.closest("button[data-tab]");if(b)goTab(b.dataset.tab)});
+
+/* column mapping */
+const SYN={name:["name","productname","الاسم","اسم المنتج","المنتج","الصنف","اسم الصنف","title","الوصف","description"],
+model:["model","الموديل","موديل","modelno","modelnumber"],sku:["sku","الكود","كود","كود المنتج","itemcode","code","sellersku","رقم الصنف"],
+barcode:["barcode","الباركود","باركود","ean","upc"],brand:["brand","الماركة","ماركة","البراند","العلامة التجارية"],
+cat:["category","القسم","قسم","التصنيف","الفئة","المجموعة","group"],qty:["qty","quantity","الكمية","كمية","المخزون","الرصيد","stock","المتاح","available"],
+price:["price","سعر البيع","السعر","sellingprice","saleprice","listprice","سعر","retailprice"],
+cost:["cost","التكلفة","تكلفة","سعر الشراء","purchaseprice","buyprice"]};
+function detectMap(fs){const m={};for(const k in SYN){const hit=fs.find(f=>SYN[k].some(s=>norm(f)===norm(s)))||fs.find(f=>SYN[k].some(s=>norm(f).includes(norm(s))&&norm(s).length>2));if(hit)m[k]=hit}return m}
+function val(r,k){return map[k]?r[map[k]]:""}
+function keyOf(r){return String(val(r,"sku")||val(r,"model")||val(r,"barcode")||val(r,"name")||"").trim()}
+function myPrice(r){return num(val(r,"price"))}
+function radarOf(r){return radar[keyOf(r)]||{}}
+function lowest(r){let best=null;const ro=radarOf(r);for(const p of PLATFORMS){const e=ro[p.id];if(e&&e.price>0&&(!best||e.price<best.price))best={plat:p,price:e.price,date:e.date}}return best}
+function isUnder(r){const l=lowest(r),mp=myPrice(r);return l&&mp>0&&l.price<mp-0.5}
+
+/* import */
+async function readTable(file){
+ const buf=await file.arrayBuffer();
+ if(/\.csv$/i.test(file.name)&&!window.XLSX){return parseCSV(new TextDecoder("utf-8").decode(buf))}
+ if(!window.XLSX)throw new Error("مكتبة Excel لسه بتحمّل — استنى ثواني وحاول تاني، أو استخدم CSV");
+ const wb=XLSX.read(buf,{type:"array"});
+ for(const sn of wb.SheetNames){const a=XLSX.utils.sheet_to_json(wb.Sheets[sn],{defval:"",raw:true});if(a.length)return a}
+ return[]}
+function parseCSV(text){
+ const lines=text.replace(/^\ufeff/,"").split(/\r?\n/).filter(l=>l.trim());if(!lines.length)return[];
+ const delim=(lines[0].match(/;/g)||[]).length>(lines[0].match(/,/g)||[]).length?";":",";
+ const split=l=>{const out=[];let cur="",q=false;for(let i=0;i<l.length;i++){const c=l[i];if(q){if(c==='"'&&l[i+1]==='"'){cur+='"';i++}else if(c==='"')q=false;else cur+=c}else if(c==='"')q=true;else if(c===delim){out.push(cur);cur=""}else cur+=c}out.push(cur);return out};
+ const head=split(lines[0]).map(h=>h.trim());
+ return lines.slice(1).map(l=>{const c=split(l),o={};head.forEach((h,i)=>o[h]=c[i]??"");return o})}
+function setData(data,source){
+ rows=data.filter(r=>Object.values(r).some(v=>String(v).trim()!==""));
+ fields=[];rows.forEach(r=>Object.keys(r).forEach(k=>{if(!fields.includes(k))fields.push(k)}));
+ map=detectMap(fields);shown=60;radarShown=50;
+ LS.set("rows",rows);LS.set("source",source);
+ buildFilters();renderAll();
+ $("#importMsg").innerHTML='<div class="ok">تم استيراد <b>'+rows.length.toLocaleString("en-US")+'</b> منتج من '+esc(source)+' — اتحفظت محليًا على جهازك بس.</div>';
+ toast("تم استيراد "+rows.length+" منتج")}
+async function importERP(file){try{const data=await readTable(file);if(!data.length){toast("الملف فاضي أو مفيهوش بيانات");return}setData(data,file.name);goTab("products")}catch(e){toast("معرفتش أقرأ الملف: "+e.message)}}
+$("#erpFile").addEventListener("change",e=>{if(e.target.files[0])importERP(e.target.files[0]);e.target.value=""});
+const drop=$("#drop");
+["dragover","dragenter"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add("over")}));
+["dragleave","drop"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove("over")}));
+drop.addEventListener("drop",e=>{const f=e.dataTransfer.files[0];if(f)importERP(f)});
+function loadSample(){setData(JSON.parse(JSON.stringify(SAMPLE)),"العينة التجريبية");goTab("products")}
+function wipeAll(){if(!confirm("متأكد؟ هتمسح المنتجات والمفضلة وأسعار الرادار المحفوظة على الجهاز ده."))return;rows=[];fields=[];map={};favs=new Set();radar={};["rows","favs","radar","source"].forEach(k=>localStorage.removeItem("zabtaha_"+k));buildFilters();renderAll();toast("اتمسحت كل البيانات المحلية")}
+
+/* filters */
+function buildFilters(){
+ const fill=(sel,k)=>{const el=$(sel),cur=el.value;const vals=map[k]?[...new Set(rows.map(r=>String(val(r,k)).trim()).filter(Boolean))].sort():[];el.innerHTML='<option value="">'+(k==="brand"?"كل الماركات":"كل الأقسام")+'</option>'+vals.map(v=>'<option>'+esc(v)+"</option>").join("");el.value=cur};
+ fill("#brandSel","brand");fill("#catSel","cat");
+ $("#fieldFilters").innerHTML=fields.map((f,i)=>{
+  const vals=[...new Set(rows.map(r=>String(r[f]??"").trim()).filter(Boolean))];
+  const numeric=vals.length&&vals.every(v=>!isNaN(num(v)));
+  if(numeric)return '<div><label>'+esc(f)+' (من / إلى)</label><div class="minmax"><input type="number" data-ff="'+i+'" data-kind="min" placeholder="من"><input type="number" data-ff="'+i+'" data-kind="max" placeholder="إلى"></div></div>';
+  if(vals.length>1&&vals.length<=30)return '<div><label>'+esc(f)+'</label><select data-ff="'+i+'" data-kind="eq"><option value="">الكل</option>'+vals.sort().map(v=>"<option>"+esc(v)+"</option>").join("")+"</select></div>";
+  return '<div><label>'+esc(f)+'</label><input data-ff="'+i+'" data-kind="contains" placeholder="يحتوي على…"></div>'}).join("");
+ $$("#fieldFilters [data-ff]").forEach(el=>el.addEventListener("input",()=>{shown=60;renderProducts()}))}
+function filtered(){
+ const q=norm($("#q").value.trim()),brand=$("#brandSel").value,cat=$("#catSel").value;
+ const ff=$$("#fieldFilters [data-ff]").map(el=>({f:fields[+el.dataset.ff],kind:el.dataset.kind,v:el.value.trim()})).filter(x=>x.v!=="");
+ let out=rows.filter(r=>{
+  if(favOnly&&!favs.has(keyOf(r)))return false;
+  if(brand&&String(val(r,"brand")).trim()!==brand)return false;
+  if(cat&&String(val(r,"cat")).trim()!==cat)return false;
+  if($("#onlyStock").checked&&!(num(val(r,"qty"))>0))return false;
+  if($("#onlyNoPrice").checked&&myPrice(r)>0)return false;
+  if($("#onlyUnder").checked&&!isUnder(r))return false;
+  if(q&&!fields.some(f=>norm(r[f]).includes(q)))return false;
+  for(const x of ff){const cell=r[x.f];
+   if(x.kind==="eq"&&String(cell??"").trim()!==x.v)return false;
+   if(x.kind==="contains"&&!norm(cell).includes(norm(x.v)))return false;
+   if(x.kind==="min"&&!(num(cell)>=+x.v))return false;
+   if(x.kind==="max"&&!(num(cell)<=+x.v))return false}
+  return true});
+ const s=$("#sortSel").value;
+ if(s==="priceAsc")out.sort((a,b)=>(myPrice(a)||1e18)-(myPrice(b)||1e18));
+ if(s==="priceDesc")out.sort((a,b)=>myPrice(b)-myPrice(a));
+ if(s==="qtyDesc")out.sort((a,b)=>num(val(b,"qty"))-num(val(a,"qty")));
+ if(s==="qtyAsc")out.sort((a,b)=>num(val(a,"qty"))-num(val(b,"qty")));
+ if(s==="nameAsc")out.sort((a,b)=>String(val(a,"name")).localeCompare(String(val(b,"name")),"ar"));
+ return out}
+["#q","#sortSel","#brandSel","#catSel","#onlyStock","#onlyNoPrice","#onlyUnder"].forEach(s=>$(s).addEventListener("input",()=>{shown=60;renderProducts()}));
+$("#favToggle").addEventListener("click",()=>{favOnly=!favOnly;$("#favToggle").classList.toggle("dark",favOnly);shown=60;renderProducts()});
+$("#clearFilters").addEventListener("click",()=>{$("#q").value="";$("#brandSel").value="";$("#catSel").value="";$("#sortSel").value="";["#onlyStock","#onlyNoPrice","#onlyUnder"].forEach(s=>$(s).checked=false);$$("#fieldFilters [data-ff]").forEach(el=>el.value="");favOnly=false;$("#favToggle").classList.remove("dark");shown=60;renderProducts()});
+$("#moreBtn").addEventListener("click",()=>{shown+=60;renderProducts()});
+$("#radarMore").addEventListener("click",()=>{radarShown+=50;renderRadar()});
+["#radarQ","#radarFilter"].forEach(s=>$(s).addEventListener("input",()=>{radarShown=50;renderRadar()}));
+
+/* render */
+function renderKpis(){
+ const total=rows.length,inStock=rows.filter(r=>num(val(r,"qty"))>0).length;
+ const stockVal=rows.reduce((a,r)=>a+(num(val(r,"qty"))>0&&myPrice(r)>0?num(val(r,"qty"))*myPrice(r):0),0);
+ const under=rows.filter(isUnder).length,noPrice=rows.filter(r=>!(myPrice(r)>0)).length;
+ $("#kpis").innerHTML=
+ '<div class="kpi teal"><b>'+fmt(total)+'</b><span>منتج مستورد</span></div>'+
+ '<div class="kpi blue"><b>'+fmt(inStock)+'</b><span>متوفر في المخزون</span></div>'+
+ '<div class="kpi"><b>'+fmt(stockVal)+' ج</b><span>قيمة المخزون بسعر البيع</span></div>'+
+ '<div class="kpi red"><b>'+fmt(under)+'</b><span>أرخص منك في السوق</span></div>'+
+ '<div class="kpi amber"><b>'+fmt(noPrice)+'</b><span>من غير سعر بيع</span></div>'+
+ '<div class="kpi"><b>'+fmt(favs.size)+'</b><span>في المفضلة ★</span></div>'}
+function platLinks(r){const q=String(val(r,"model")||val(r,"name")||"").trim();if(!q)return"";return '<div class="plat">'+PLATFORMS.map(p=>'<a target="_blank" rel="noopener" href="'+p.url(q)+'">'+p.name+" ↗</a>").join("")+"</div>"}
+function renderProducts(){
+ const list=filtered();
+ $("#emptyBox").classList.toggle("hidden",rows.length>0);
+ $("#countNote").textContent=rows.length?("— معروض "+Math.min(shown,list.length)+" من "+list.length+" (الإجمالي "+rows.length+")"):"";
+ $("#cards").innerHTML=list.slice(0,shown).map(r=>{
+  const k=keyOf(r),mp=myPrice(r),qty=num(val(r,"qty")),low=lowest(r);
+  let badge="";
+  if(low&&mp>0){const d=mp-low.price;badge=d>0.5?'<span class="pill red">'+esc(low.plat.name)+" أرخص بـ "+fmt(d)+" ج ("+fmt(low.price)+")</span>":d<-0.5?'<span class="pill">'+esc(low.plat.name)+" أغلى بـ "+fmt(-d)+" ج</span>":'<span class="pill blue">نفس أقل سعر سوق</span>'}
+  else if(low)badge='<span class="pill blue">أقل سعر سوق '+fmt(low.price)+" ج — "+esc(low.plat.name)+"</span>";
+  return '<article class="pcard"><div class="row" style="align-items:flex-start"><h3 style="flex:1">'+esc(val(r,"name")||"(من غير اسم)")+'</h3>'+
+  '<button class="fav'+(favs.has(k)?" on":"")+'" title="المفضلة" onclick="toggleFav(this)" data-k="'+esc(k)+'">★</button></div>'+
+  '<div class="meta">'+[val(r,"model")&&"الموديل: "+esc(val(r,"model")),val(r,"sku")&&"الكود: "+esc(val(r,"sku")),val(r,"brand")&&esc(val(r,"brand")),val(r,"cat")&&esc(val(r,"cat"))].filter(Boolean).join(" · ")+"</div>"+
+  '<div class="row"><span class="price">'+(mp>0?fmt(mp)+" ج":"من غير سعر")+'</span>'+
+  (isNaN(qty)?"":qty>0?'<span class="pill">الكمية '+fmt(qty)+"</span>":'<span class="pill amber">الكمية صفر</span>')+badge+"</div>"+
+  platLinks(r)+
+  '<div class="row"><button class="small" onclick="openProduct(this)" data-k="'+esc(k)+'">كل الحقول</button>'+
+  '<button class="small" onclick="openPrice(this)" data-k="'+esc(k)+'">تسجيل سعر منصة</button></div></article>'}).join("");
+ $("#moreBtn").classList.toggle("hidden",list.length<=shown)}
+function toggleFav(btn){const k=btn.dataset.k;favs.has(k)?favs.delete(k):favs.add(k);LS.set("favs",[...favs]);renderKpis();renderProducts();renderRadar()}
+function findRow(k){return rows.find(r=>keyOf(r)===k)}
+function openDlg(html){$("#dlgBody").innerHTML=html;$("#dlg").showModal()}
+function openProduct(btn){const r=findRow(btn.dataset.k);if(!r)return;
+ openDlg("<h2 style='margin-top:0'>"+esc(val(r,"name")||"منتج")+'</h2><div class="kv">'+fields.map(f=>"<div><b>"+esc(f)+"</b>"+esc(r[f]===""||r[f]==null?"—":r[f])+"</div>").join("")+'</div><h3>بحث المنصات بالموديل</h3>'+platLinks(r)+'<div class="row" style="margin-top:14px"><button class="dark" onclick="document.getElementById(\'dlg\').close()">قفل</button></div>')}
+function openPrice(btn){const r=findRow(btn.dataset.k);if(!r)return;const ro=radarOf(r);
+ openDlg("<h2 style='margin-top:0'>تسجيل أسعار المنصات</h2><p class='note'>"+esc(val(r,"name"))+" — سعرك: <b>"+(myPrice(r)>0?fmt(myPrice(r))+" ج":"من غير سعر")+"</b></p>"+
+ PLATFORMS.map(p=>'<div class="row" style="margin-bottom:8px"><label style="width:90px;margin:0">'+p.name+'</label><input type="number" min="0" step="any" id="pr_'+p.id+'" value="'+(ro[p.id]?ro[p.id].price:"")+'" placeholder="السعر" style="flex:1"><a class="btn small" target="_blank" rel="noopener" href="'+p.url(String(val(r,"model")||val(r,"name")||""))+'">ابحث ↗</a></div>').join("")+
+ '<div class="row"><button class="primary" onclick="savePrices(this)" data-k="'+esc(keyOf(r))+'">حفظ الأسعار</button><button onclick="document.getElementById(\'dlg\').close()">إلغاء</button></div>')}
+function savePrices(btn){const k=btn.dataset.k;radar[k]=radar[k]||{};
+ PLATFORMS.forEach(p=>{const v=num($("#pr_"+p.id).value);if(v>0)radar[k][p.id]={price:v,date:new Date().toISOString().slice(0,10)};else delete radar[k][p.id]});
+ LS.set("radar",radar);$("#dlg").close();renderAll();toast("اتحفظت الأسعار")}
+
+/* radar */
+function radarList(){
+ const q=norm($("#radarQ").value.trim()),f=$("#radarFilter").value;
+ return rows.filter(r=>{
+  if(q&&!fields.some(x=>norm(r[x]).includes(q)))return false;
+  const has=Object.keys(radarOf(r)).length>0;
+  if(f==="under"&&!isUnder(r))return false;
+  if(f==="priced"&&!has)return false;
+  if(f==="unpriced"&&has)return false;
+  if(f==="fav"&&!favs.has(keyOf(r)))return false;
+  return true}).sort((a,b)=>{const da=isUnder(a)?myPrice(a)-lowest(a).price:-1e18,db=isUnder(b)?myPrice(b)-lowest(b).price:-1e18;return db-da})}
+function renderRadar(){
+ $("#pastePlat").innerHTML=PLATFORMS.map(p=>'<option value="'+p.id+'">'+p.name+"</option>").join("");
+ const list=radarList();
+ $("#radarTbl").innerHTML="<tr><th>المنتج</th><th>سعري</th>"+PLATFORMS.map(p=>"<th>"+p.name+"</th>").join("")+"<th>أقل سعر والفرق</th><th>بحث</th><th></th></tr>"+
+ list.slice(0,radarShown).map(r=>{const ro=radarOf(r),mp=myPrice(r),low=lowest(r);
+  return '<tr><td class="wrapcell"><b>'+esc(val(r,"name")||"—")+"</b><br><span class='meta'>"+esc(val(r,"model")||val(r,"sku")||"")+(favs.has(keyOf(r))?" ★":"")+"</span></td>"+
+  "<td>"+(mp>0?fmt(mp):"—")+"</td>"+
+  PLATFORMS.map(p=>{const e=ro[p.id];const cls=e&&mp>0&&e.price<mp-0.5?' style="color:var(--red);font-weight:800"':e&&mp>0&&e.price>mp+0.5?' style="color:var(--green);font-weight:700"':"";return "<td"+cls+">"+(e?fmt(e.price)+'<br><span class="meta">'+esc(e.date||"")+"</span>":"—")+"</td>"}).join("")+
+  "<td>"+(low?fmt(low.price)+" ("+esc(low.plat.name)+")"+(mp>0?("<br>"+(mp-low.price>0.5?'<span class="pill red">أرخص مني بـ '+fmt(mp-low.price)+"</span>":mp-low.price<-0.5?'<span class="pill">أنا أرخص بـ '+fmt(low.price-mp)+"</span>":'<span class="pill blue">متساوي</span>')):""):"—")+"</td>"+
+  '<td><div class="plat">'+PLATFORMS.map(p=>'<a target="_blank" rel="noopener" href="'+p.url(String(val(r,"model")||val(r,"name")||""))+'">'+p.name+"</a>").join("")+"</div></td>"+
+  '<td><button class="small" onclick="openPrice(this)" data-k="'+esc(keyOf(r))+'">تسجيل سعر</button></td></tr>'}).join("")+
+ (list.length?"":'<tr><td colspan="12" style="text-align:center" class="note">مفيش منتجات مطابقة — استورد ملف ERP الأول أو غيّر الفلتر</td></tr>');
+ $("#radarMore").classList.toggle("hidden",list.length<=radarShown)}
+/* paste extraction */
+function extractPrices(text,platId){
+ const byNorm={};rows.forEach(r=>{[val(r,"model"),val(r,"sku"),val(r,"barcode")].forEach(v=>{const n=norm(v);if(n.length>=3)byNorm[n]=r})});
+ const found=new Map();
+ const lines=text.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
+ const priceIn=s=>{const ms=[...s.replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).matchAll(/\d{1,3}(?:[,٬]\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?/g)].map(m=>num(m[0])).filter(n=>n>=10);return ms.length?Math.max(...ms):NaN};
+ for(const line of lines){
+  const cells=line.split(/\t|;| {2,}/).map(c=>c.trim()).filter(Boolean);
+  let row=null,price=NaN;
+  for(const c of cells){if(byNorm[norm(c)])row=byNorm[norm(c)]}
+  if(!row){const nl=norm(line);for(const n in byNorm){if(nl.includes(n)){row=byNorm[n];break}}}
+  if(cells.length>1){const nums=cells.map(c=>num(c)).filter(n=>n>=10);if(nums.length)price=nums[nums.length-1]}
+  if(isNaN(price))price=priceIn(line.replace(norm(val(row||{},"model")),""));
+  if(row&&price>0)found.set(keyOf(row),{row,price,plat:platId})}
+ return[...found.values()]}
+function parsePaste(){
+ const plat=$("#pastePlat").value,text=$("#pasteBox").value;
+ if(!rows.length){toast("استورد منتجات الأول عشان نطابق الموديلات");return}
+ pendingPaste=extractPrices(text,plat);
+ const platName=PLATFORMS.find(p=>p.id===plat).name;
+ $("#pastePreview").innerHTML=pendingPaste.length?
+ '<h3>معاينة: '+pendingPaste.length+" سعر على "+esc(platName)+'</h3><div class="tblwrap"><table><tr><th>المنتج</th><th>الموديل</th><th>سعري</th><th>السعر المستخرج</th></tr>'+
+ pendingPaste.map(x=>"<tr><td class='wrapcell'>"+esc(val(x.row,"name"))+"</td><td>"+esc(val(x.row,"model")||val(x.row,"sku"))+"</td><td>"+fmt(myPrice(x.row))+"</td><td><b>"+fmt(x.price)+"</b></td></tr>").join("")+
+ '</table></div><div class="row" style="margin-top:8px"><button class="primary" onclick="applyPaste()">تطبيق الأسعار دي</button></div>'
+ :'<div class="warn" style="margin-top:10px">ملقيتش موديلات مطابقة لمنتجاتك في النص. اتأكد إن كل سطر فيه الموديل أو الكود زي ما هو في الـERP ومعاه السعر.</div>'}
+function applyPaste(){pendingPaste.forEach(x=>{const k=keyOf(x.row);radar[k]=radar[k]||{};radar[k][x.plat]={price:x.price,date:new Date().toISOString().slice(0,10)}});
+ LS.set("radar",radar);toast("اتسجل "+pendingPaste.length+" سعر");pendingPaste=[];$("#pastePreview").innerHTML="";renderAll()}
+$("#priceFile").addEventListener("change",async e=>{
+ const f=e.target.files[0];e.target.value="";if(!f)return;
+ try{const data=await readTable(f);if(!data.length){toast("ملف الأسعار فاضي");return}
+  const fs=Object.keys(data[0]),m=detectMap(fs);
+  const platField=fs.find(x=>["platform","المنصة","منصة","الموقع"].some(s=>norm(x)===norm(s)));
+  const wide=PLATFORMS.map(p=>({p,f:fs.find(x=>norm(x)===norm(p.name)||norm(x)===p.id)})).filter(x=>x.f);
+  let count=0,miss=0;
+  data.forEach(r=>{
+   const idv=String((m.model&&r[m.model])||(m.sku&&r[m.sku])||(m.barcode&&r[m.barcode])||"").trim();
+   const row=rows.find(x=>[val(x,"model"),val(x,"sku"),val(x,"barcode")].some(v=>norm(v)===norm(idv)&&idv));
+   if(!row){miss++;return}
+   const k=keyOf(row);radar[k]=radar[k]||{};
+   if(wide.length)wide.forEach(({p,f:ff})=>{const v=num(r[ff]);if(v>0){radar[k][p.id]={price:v,date:new Date().toISOString().slice(0,10)};count++}});
+   else{const pn=platField?String(r[platField]):$("#pastePlat").value;
+    const p=PLATFORMS.find(x=>norm(x.name)===norm(pn)||x.id===norm(pn))||PLATFORMS[0];
+    const v=num(m.price?r[m.price]:"");if(v>0){radar[k][p.id]={price:v,date:new Date().toISOString().slice(0,10)};count++}}});
+  LS.set("radar",radar);renderAll();toast("اتسجل "+count+" سعر"+(miss?" — و"+miss+" سطر ملوش منتج مطابق":""))}
+ catch(err){toast("معرفتش أقرأ ملف الأسعار: "+err.message)}});
+
+
+/* price update queue: auto only where CORS allows, else sequential manual */
+let queue=[],qRunning=false,qPaused=false,qManualIdx=-1;
+function renderQPlats(){$("#qPlats").innerHTML=PLATFORMS.map(p=>'<label style="margin:0"><input type="checkbox" class="qplat" value="'+p.id+'" checked> '+p.name+"</label>").join("")}
+function queueScopeRows(){
+ const s=$("#qScope").value,limit=Math.max(1,Math.min(500,+$("#qLimit").value||30));
+ let list=s==="fav"?rows.filter(r=>favs.has(keyOf(r))):s==="under"?rows.filter(isUnder):
+ s==="unpriced"?rows.filter(r=>!Object.keys(radarOf(r)).length):s==="all"?rows.slice():filtered();
+ return list.slice(0,limit)}
+function buildQueue(){
+ if(!rows.length){toast("استورد منتجات الأول");return}
+ const plats=$$(".qplat").filter(c=>c.checked).map(c=>PLATFORMS.find(p=>p.id===c.value));
+ if(!plats.length){toast("اختار منصة واحدة على الأقل");return}
+ queue=[];queueScopeRows().forEach(r=>plats.forEach(p=>queue.push({key:keyOf(r),row:r,plat:p,status:"pending",msg:"في الانتظار"})));
+ qManualIdx=-1;renderQueue();
+ toast("اتعمل طابور "+queue.length+" مهمة ("+queueScopeRows().length+" منتج × "+plats.length+" منصة)")}
+function qCounts(){const c={pending:0,auto:0,blocked:0,manual:0,skipped:0};queue.forEach(t=>c[t.status]=(c[t.status]||0)+1);return c}
+function renderQueue(){
+ const has=queue.length>0,c=qCounts(),done=c.auto+c.manual+c.skipped;
+ $("#qAutoBtn").disabled=!has||qRunning||!c.pending;
+ $("#qPauseBtn").disabled=!qRunning;
+ $("#qStatus").innerHTML=has?'<div class="qbar"><i style="width:'+Math.round(done/queue.length*100)+'%"></i></div>'+
+ '<p class="note" style="margin:8px 0 0">المهام: '+queue.length+" · تلقائي ناجح: "+c.auto+" · اتسجل يدوي: "+c.manual+" · محظور CORS ومستني يدوي: "+c.blocked+" · في الانتظار: "+c.pending+" · متخطي: "+c.skipped+"</p>":"";
+ $("#qList").classList.toggle("hidden",!has);
+ $("#qList").innerHTML=queue.slice(0,200).map(t=>"<div><span class='pill "+(t.status==="auto"?"":t.status==="blocked"?"amber":t.status==="manual"?"blue":"grey")+"'>"+esc(t.msg)+"</span><b>"+esc(t.plat.name)+"</b><span>"+esc(val(t.row,"model")||val(t.row,"sku")||val(t.row,"name"))+"</span><span class='meta'>"+esc(val(t.row,"name"))+"</span></div>").join("")+(queue.length>200?'<div class="note">… و'+(queue.length-200)+" مهمة كمان</div>":"");
+ updateManualBox()}
+function extractPriceFromHtml(html,row){
+ const text=html.replace(/<script[\s\S]*?<\/script>/gi," ").replace(/<style[\s\S]*?<\/style>/gi," ").replace(/<[^>]+>/g," ").replace(/&nbsp;/g," ");
+ const model=norm(val(row,"model")),mp=myPrice(row);
+ const nums=[...text.replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).matchAll(/\d{1,3}(?:[,٬]\d{3})+(?:\.\d+)?/g)].map(m=>num(m[0])).filter(n=>n>=50);
+ if(!nums.length)return NaN;
+ if(model&&!norm(text).includes(model))return NaN;
+ const plausible=mp>0?nums.filter(n=>n>=mp*0.3&&n<=mp*3):nums;
+ return plausible.length?Math.min(...plausible):NaN}
+async function runAutoQueue(){
+ if(qRunning)return;qRunning=true;qPaused=false;renderQueue();
+ for(const t of queue){
+  if(qPaused)break;
+  if(t.status!=="pending")continue;
+  t.msg="بيحاول…";renderQueue();
+  const q=String(val(t.row,"model")||val(t.row,"name")||"").trim();
+  try{
+   const ctrl=new AbortController();const timer=setTimeout(()=>ctrl.abort(),9000);
+   const res=await fetch(t.plat.url(q),{mode:"cors",credentials:"omit",signal:ctrl.signal});
+   clearTimeout(timer);
+   if(!res.ok)throw new Error("HTTP "+res.status);
+   const price=extractPriceFromHtml(await res.text(),t.row);
+   if(!(price>0))throw new Error("no-price");
+   radar[t.key]=radar[t.key]||{};radar[t.key][t.plat.id]={price,date:new Date().toISOString().slice(0,10)};
+   LS.set("radar",radar);t.status="auto";t.msg="تلقائي ✓ "+fmt(price)+" ج";
+  }catch(e){
+   t.status="blocked";t.msg="محظور CORS — يدوي";}
+  renderQueue();
+  await new Promise(r=>setTimeout(r,350));
+ }
+ qRunning=false;renderQueue();renderAll();
+ const c=qCounts();
+ toast(c.auto?("خلصت المحاولة التلقائية: "+c.auto+" نجح، و"+c.blocked+" محتاج يدوي"):("المنصات حظرت القراءة التلقائية (CORS) — كمّل بالفتح المتسلسل اليدوي تحت"))}
+function pauseQueue(){qPaused=true;qRunning=false;renderQueue();toast("وقفنا الطابور — تقدر تكمل بعدين")}
+function clearQueue(){queue=[];qRunning=false;qPaused=false;qManualIdx=-1;renderQueue()}
+function nextManualTask(from){for(let i=(from??-1)+1;i<queue.length;i++)if(queue[i].status==="blocked"||queue[i].status==="pending")return i;return -1}
+function updateManualBox(){
+ const idx=qManualIdx>=0&&queue[qManualIdx]&&(queue[qManualIdx].status==="blocked"||queue[qManualIdx].status==="pending")?qManualIdx:nextManualTask(-1);
+ $("#qManual").classList.toggle("hidden",idx<0);
+ if(idx>=0){const t=queue[idx];
+  $("#qManualInfo").innerHTML="التالي: <b>"+esc(t.plat.name)+"</b> — "+esc(val(t.row,"name"))+" ("+esc(val(t.row,"model")||val(t.row,"sku"))+") · سعرك: "+(myPrice(t.row)>0?fmt(myPrice(t.row))+" ج":"من غير سعر")+(t.status==="blocked"?" · اتحظر تلقائيًا بـCORS":"")}}
+function openNextManual(){
+ const idx=nextManualTask(qManualIdx>=0&&queue[qManualIdx]&&queue[qManualIdx].status==="manual"?qManualIdx:-1);
+ const use=idx>=0?idx:nextManualTask(-1);
+ if(use<0){toast("مفيش مهام يدوية فاضلة");return}
+ qManualIdx=use;const t=queue[use];
+ window.open(t.plat.url(String(val(t.row,"model")||val(t.row,"name")||"").trim()),"_blank","noopener");
+ $("#qQuickPrice").focus();updateManualBox()}
+function saveManualNext(){
+ const idx=qManualIdx>=0?qManualIdx:nextManualTask(-1);
+ if(idx<0){toast("مفيش مهمة حالية — افتح التالي الأول");return}
+ const price=num($("#qQuickPrice").value);
+ if(!(price>0)){toast("اكتب السعر اللي شفته الأول، أو الصقه في خانة الاستخراج تحت");return}
+ const t=queue[idx];radar[t.key]=radar[t.key]||{};radar[t.key][t.plat.id]={price,date:new Date().toISOString().slice(0,10)};
+ LS.set("radar",radar);t.status="manual";t.msg="يدوي ✓ "+fmt(price)+" ج";$("#qQuickPrice").value="";
+ qManualIdx=nextManualTask(idx);renderQueue();renderAll();
+ if(qManualIdx>=0)openNextManual();else toast("خلص الطابور اليدوي كله ✓")}
+function skipManual(){
+ const idx=qManualIdx>=0?qManualIdx:nextManualTask(-1);
+ if(idx<0)return;queue[idx].status="skipped";queue[idx].msg="اتخطى";
+ qManualIdx=nextManualTask(idx);renderQueue()}
+
+/* reports */
+function groupStats(k){const g={};rows.forEach(r=>{const v=String(val(r,k)||"غير محدد").trim()||"غير محدد";g[v]=g[v]||{n:0,qty:0,val:0};g[v].n++;const q=num(val(r,"qty"));if(q>0){g[v].qty+=q;if(myPrice(r)>0)g[v].val+=q*myPrice(r)}});return Object.entries(g).sort((a,b)=>b[1].val-a[1].val)}
+function reportData(){
+ const under=rows.filter(isUnder).sort((a,b)=>(myPrice(b)-lowest(b).price)-(myPrice(a)-lowest(a).price));
+ return{total:rows.length,inStock:rows.filter(r=>num(val(r,"qty"))>0).length,zeroQty:rows.filter(r=>num(val(r,"qty"))===0).length,
+ noPrice:rows.filter(r=>!(myPrice(r)>0)).length,noModel:rows.filter(r=>!String(val(r,"model")||"").trim()).length,
+ stockVal:rows.reduce((a,r)=>a+(num(val(r,"qty"))>0&&myPrice(r)>0?num(val(r,"qty"))*myPrice(r):0),0),
+ stockCost:rows.reduce((a,r)=>a+(num(val(r,"qty"))>0&&num(val(r,"cost"))>0?num(val(r,"qty"))*num(val(r,"cost")):0),0),
+ priced:rows.filter(r=>Object.keys(radarOf(r)).length).length,under,
+ byBrand:groupStats("brand"),byCat:groupStats("cat")}}
+function groupTable(title,entries){
+ const max=Math.max(1,...entries.map(e=>e[1].val));
+ return "<h3>"+title+'</h3><div class="tblwrap"><table><tr><th>الاسم</th><th>منتجات</th><th>قطع متوفرة</th><th>قيمة المخزون</th><th></th></tr>'+
+ entries.slice(0,15).map(([v,s])=>"<tr><td>"+esc(v)+"</td><td>"+fmt(s.n)+"</td><td>"+fmt(s.qty)+"</td><td>"+fmt(s.val)+" ج</td><td><div class='bar'><i style='width:"+Math.round(s.val/max*100)+"%'></i></div></td></tr>").join("")+"</table></div>"}
+function renderReport(){
+ const d=reportData();
+ $("#reportBody").innerHTML=rows.length?
+ '<div class="kv">'+
+ [["إجمالي المنتجات",fmt(d.total)],["متوفر",fmt(d.inStock)],["كمية صفر",fmt(d.zeroQty)],["من غير سعر بيع",fmt(d.noPrice)],["من غير موديل",fmt(d.noModel)],
+ ["قيمة المخزون بسعر البيع",fmt(d.stockVal)+" ج"],["قيمة المخزون بالتكلفة",fmt(d.stockCost)+" ج"],["منتجات ليها أسعار سوق",fmt(d.priced)],["أرخص منك في السوق",fmt(d.under.length)]]
+ .map(([k,v])=>"<div><b>"+k+"</b>"+v+"</div>").join("")+"</div>"+
+ "<h3>أكبر فروق: السوق أرخص منك</h3>"+(d.under.length?'<div class="tblwrap"><table><tr><th>المنتج</th><th>الموديل</th><th>سعري</th><th>أقل سعر</th><th>المنصة</th><th>الفرق</th></tr>'+
+ d.under.slice(0,30).map(r=>{const l=lowest(r);return "<tr><td class='wrapcell'>"+esc(val(r,"name"))+"</td><td>"+esc(val(r,"model"))+"</td><td>"+fmt(myPrice(r))+"</td><td>"+fmt(l.price)+"</td><td>"+esc(l.plat.name)+"</td><td><b style='color:var(--red)'>"+fmt(myPrice(r)-l.price)+" ج</b></td></tr>"}).join("")+"</table></div>":'<p class="note">مفيش منتج مسجل له سعر سوق أرخص منك لحد دلوقتي.</p>')+
+ groupTable("حسب الماركة",d.byBrand)+groupTable("حسب القسم",d.byCat)
+ :'<p class="note">استورد ملف ERP الأول عشان التقرير يطلع.</p>'}
+
+/* export */
+function exportRows(list){return list.map(r=>{const o={};fields.forEach(f=>o[f]=r[f]);const low=lowest(r);
+ o["المفضلة"]=favs.has(keyOf(r))?"★":"";o["أقل سعر سوق"]=low?low.price:"";o["منصة أقل سعر"]=low?low.plat.name:"";
+ o["الفرق عن سعري"]=low&&myPrice(r)>0?Math.round(myPrice(r)-low.price):"";return o})}
+function downloadXlsx(sheets,filename){
+ if(window.XLSX){const wb=XLSX.utils.book_new();
+  sheets.forEach(([name,data])=>{const ws=XLSX.utils.json_to_sheet(data.length?data:[{"ملحوظة":"مفيش بيانات"}]);ws["!cols"]=Object.keys(data[0]||{"ملحوظة":1}).map(k=>({wch:Math.min(42,Math.max(12,k.length+4))}));XLSX.utils.book_append_sheet(wb,ws,name.slice(0,31))});
+  XLSX.writeFile(wb,filename);toast("نزل ملف "+filename)}
+ else{const data=sheets[0][1],keys=Object.keys(data[0]||{});
+  const csv="\ufeff"+[keys.join(","),...data.map(r=>keys.map(k=>'"'+String(r[k]??"").replace(/"/g,'""')+'"').join(","))].join("\n");
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download=filename.replace(/\.xlsx$/,".csv");a.click();
+  toast("مكتبة Excel مش محملة فطلع CSV بدلها")}}
+const stamp=()=>new Date().toISOString().slice(0,10);
+function exportProducts(kind){
+ const list=kind==="all"?rows:kind==="fav"?rows.filter(r=>favs.has(keyOf(r))):filtered();
+ if(!list.length){toast("مفيش منتجات للتصدير");return}
+ downloadXlsx([["المنتجات",exportRows(list)]],"zabtaha-products-"+stamp()+".xlsx")}
+function exportRadar(){
+ const list=rows.map(r=>{const o={"الاسم":val(r,"name"),"الموديل":val(r,"model"),"الكود":val(r,"sku"),"سعري":myPrice(r)>0?myPrice(r):"", "الكمية":val(r,"qty")};
+  PLATFORMS.forEach(p=>{const e=radarOf(r)[p.id];o[p.name]=e?e.price:"";o["تاريخ "+p.name]=e?e.date||"":""});
+  const low=lowest(r);o["أقل سعر"]=low?low.price:"";o["منصة أقل سعر"]=low?low.plat.name:"";o["الفرق عن سعري"]=low&&myPrice(r)>0?Math.round(myPrice(r)-low.price):"";return o});
+ if(!list.length){toast("استورد منتجات الأول");return}
+ downloadXlsx([["رادار الأسعار",list]],"zabtaha-radar-"+stamp()+".xlsx")}
+function exportReport(){
+ if(!rows.length){toast("استورد منتجات الأول");return}
+ const d=reportData();
+ downloadXlsx([
+ ["ملخص",[{"البند":"إجمالي المنتجات","القيمة":d.total},{"البند":"متوفر","القيمة":d.inStock},{"البند":"كمية صفر","القيمة":d.zeroQty},
+ {"البند":"من غير سعر بيع","القيمة":d.noPrice},{"البند":"من غير موديل","القيمة":d.noModel},
+ {"البند":"قيمة المخزون بسعر البيع","القيمة":Math.round(d.stockVal)},{"البند":"قيمة المخزون بالتكلفة","القيمة":Math.round(d.stockCost)},
+ {"البند":"أرخص منك في السوق","القيمة":d.under.length}]],
+ ["أرخص منك",d.under.map(r=>{const l=lowest(r);return{"الاسم":val(r,"name"),"الموديل":val(r,"model"),"الكود":val(r,"sku"),"سعري":myPrice(r),"أقل سعر":l.price,"المنصة":l.plat.name,"الفرق":Math.round(myPrice(r)-l.price),"الكمية":val(r,"qty")}})],
+ ["حسب الماركة",d.byBrand.map(([v,s])=>({"الماركة":v,"منتجات":s.n,"قطع متوفرة":s.qty,"قيمة المخزون":Math.round(s.val)}))],
+ ["حسب القسم",d.byCat.map(([v,s])=>({"القسم":v,"منتجات":s.n,"قطع متوفرة":s.qty,"قيمة المخزون":Math.round(s.val)}))]],
+ "zabtaha-report-"+stamp()+".xlsx")}
+function downloadTemplate(){
+ downloadXlsx([["منتجات ERP",[{"الاسم":"","الموديل":"","الكود":"","الباركود":"","الماركة":"","القسم":"","الكمية":"","سعر البيع":"","التكلفة":""}]]],"zabtaha-erp-template.xlsx")}
+
+function renderAll(){renderKpis();renderProducts();renderRadar();renderReport();if(typeof renderQueue==="function")renderQueue()}
+/* init */
+favs=new Set(LS.get("favs",[]));radar=LS.get("radar",{});
+const saved=LS.get("rows",[]);
+if(saved.length){rows=saved;fields=[];rows.forEach(r=>Object.keys(r).forEach(k=>{if(!fields.includes(k))fields.push(k)}));map=detectMap(fields);buildFilters()}
+renderQPlats();renderAll();
+if(new URLSearchParams(location.search).has("demo")&&!rows.length)loadSample();
+</script>
+</body>
+</html>
