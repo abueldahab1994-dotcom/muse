@@ -210,8 +210,7 @@ function log(s){historyLog.unshift(new Date().toLocaleString('ar-EG')+' — '+s)
 function showTab(t,b){document.querySelectorAll('.tab').forEach(x=>x.classList.remove('on'));$('tab-'+t).classList.add('on');document.querySelectorAll('nav button').forEach(x=>x.classList.remove('on'));b.classList.add('on');renderAll()}
 function settings(){return{commLarge:+$('commLarge').value||6.4,commSmall:+$('commSmall').value||10,qtyMode:$('qtyMode').value,minProfit:+$('minProfit').value||0,maxDiscount:+$('maxDiscount').value||40,stockAlert:+$('stockAlert').value||2,overrides:$('overrides').value,pin:$('pin').value,role:$('role').value,dark:document.body.classList.contains('dark'),radarMins:+($('radarMins')?.value||0),radarDelta:+($('radarDelta')?.value||10),radarDelay:+($('radarDelay')?.value||3)}}
 function saveSettings(){localStorage.setItem('salemSettings',JSON.stringify(settings()));log('حفظ القواعد');alert('اتحفظت')}
-function loadSettings(){let s=JSON.parse(localStorage.getItem('salemSettings')||'null');if(!s)return;['commLarge','commSmall','qtyMode','minProfit','maxDiscount','stockAlert','overrides','pin','role','radarMins','radarDelta','radarDelay'].forEach(k=>{if(s[k]!=null)$(k).value=s[k]});if(s.dark)document.body.classList.add('dark');
- if(s.pin){let p=prompt('اكتب الرقم السري');if(p!==s.pin){document.body.innerHTML='<h2 style="padding:30px">مقفول — أعد فتح التطبيق وحاول تاني</h2>';throw'locked'}}}
+function loadSettings(){let s=JSON.parse(localStorage.getItem('salemSettings')||'null');if(!s)return;['commLarge','commSmall','qtyMode','minProfit','maxDiscount','stockAlert','overrides','pin','role','radarMins','radarDelta','radarDelay'].forEach(k=>{if(s[k]!=null)$(k).value=s[k]});if(s.dark)document.body.classList.add('dark');}
 function employeeBlock(){if($('role').value==='employee'){alert('صلاحية الموظف: مراجعة فقط');return true}return false}
 function cleanName(s){return String(s||'').replace(/\s+/g,' ').replace(/([،,])\1+/g,'$1').trim()}
 function esc(s){return String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
@@ -239,7 +238,7 @@ function audit(){let seen={},models={};rows.forEach(r=>{seen[r.sku]=(seen[r.sku]
 function processSheet(apply){if(apply&&employeeBlock())return;audit();if(apply){rows.forEach(r=>{if(!r.flags.length||r.decision==='موافق'){r.price=r.newPrice;r.qty=r.newQty}});log('تطبيق أسعار على النسخة')}
  $('msg').innerHTML='<p class="ok">'+(apply?'اتطبق على النسخة':'محاكاة جاهزة')+': '+fmt(rows.length)+' منتج، '+fmt(rows.filter(r=>r.flags.length).length)+' محتاج مراجعة.</p>';renderAll();if(window.Android)Android.notify('ظبطها','المراجعة جاهزة: '+rows.filter(r=>r.flags.length).length+' محتاج قرار')}
 function demo(){rows=[{sku:'SAL1',name:'ثلاجة بيكو RDNE420KDBM 420 لتر',price:30000,oldPrice:30000,qty:5,barcode:'123',weight:'60',image:'x',brand:'Beko',category:'ثلاجات',platform:'ERP'},{sku:'SAL2',name:'خلاط رفايع ABC123',price:1000,oldPrice:1000,qty:20,barcode:'',weight:'',image:'',brand:'',category:'رفايع',platform:'Jumia',variation:'أحمر'}];rows.forEach(r=>{r.model=modelOf(r);r.market=0;r.buy=0;r.decision=''});processSheet(false)}
-function stats(){let rev=rows.filter(r=>r.flags&&r.flags.length).length;let cheap=rows.filter(r=>{let m=marketPriceOf(r);return m&&r.price>m}).length;return[['منتجات','all',rows.length],['متوفر في المخزون','stock',rows.filter(r=>r.qty>0).length],['قيمة المخزون','stock',fmt(rows.reduce((a,r)=>a+((+r.price||0)*(+r.qty||0)),0))+' ج'],['أرخص منك في السوق','cheap',cheap],['محتاج مراجعة','review',rev],['سليم','clean',rows.length-rev],['من غير سعر بيع','noprice',rows.filter(r=>!r.price).length],['المفضلة ⭐','fav',rows.filter(r=>r.fav).length],['مخزون قليل','low',rows.filter(r=>r.qty>0&&r.qty<=settings().stockAlert).length]]}
+function stats(){let rev=rows.filter(r=>r.flags&&r.flags.length).length;let cheap=rows.filter(r=>{let m=marketPriceOf(r);return m&&(r.newPrice||r.price)>m}).length;return[['منتجات','all',rows.length],['متوفر في المخزون','stock',rows.filter(r=>r.qty>0).length],['قيمة المخزون','stock',fmt(rows.reduce((a,r)=>a+((+r.price||0)*(+r.qty||0)),0))+' ج'],['أرخص منك في السوق','cheap',cheap],['محتاج مراجعة','review',rev],['سليم','clean',rows.length-rev],['من غير سعر بيع','noprice',rows.filter(r=>!(+r.price>1)).length],['المفضلة ⭐','fav',rows.filter(r=>r.fav).length],['مخزون قليل','low',rows.filter(r=>r.qty>0&&r.qty<=settings().stockAlert).length]]}
 function kpiGo(kind){clearFilters();if(kind==='stock')$('fStock').value='in';if(kind==='low')$('fStock').value='low';window.kpiCheapOnly=(kind==='cheap');if(kind==='review')$('fReview').value='review';if(kind==='clean')$('fReview').value='clean';if(kind==='fav'){$('fFav').checked=true;$('favOnly').checked=true}if(kind==='noprice'){conds=[{field:'price',op:'empty',v:'',v2:''}];renderConds()}renderProducts();document.querySelectorAll('nav button')[1].click();window.scrollTo(0,0)}
 function renderStats(){$('stats').innerHTML=stats().map(x=>'<button class="stat" style="text-align:right;color:var(--ink);margin:0" onclick="kpiGo(\''+x[1]+'\')"><span class="mut">'+x[0]+'</span><b>'+x[2]+'</b><span class="small mut">دوس للفلترة ↓</span></button>').join('')}
 function rowHtml(r,i){return '<div class="row">'+starBtn(r,i)+'<br><b>'+esc(r.sku)+' — '+esc(r.name)+'</b><br><span class="mut">موديل: '+esc(r.model||'؟')+' | '+esc(r.platform)+' | كمية '+r.qty+' ← '+r.newQty+'</span><br>السعر '+fmt(r.oldPrice)+' ← <b>'+fmt(r.newPrice)+'</b> (عمولة '+r.comm+'%) '+(r.profit?'| ربح '+fmt(r.profit):'')+(r.market?' | سوق '+fmt(r.market):'')+'<br>'+(r.flags.length?'<span class="flag">'+esc(r.flags.join('، '))+'</span>':'<span class="ok">سليم</span>')+'<div class="grid"><input type="number" placeholder="سعر السوق" value="'+(r.market||'')+'" onchange="rows['+i+'].market=+this.value;audit();renderAll()"><input placeholder="رابط السوق" value="'+esc(r.marketLink)+'" onchange="rows['+i+'].marketLink=this.value"><input type="number" placeholder="سعر الشراء" value="'+(r.buy||'')+'" onchange="rows['+i+'].buy=+this.value;audit();renderAll()"></div>'+(/^https:\/\//.test(r.marketLink||'')?'<button class="alt" onclick="openMarketLink('+i+')">افتح رابط السوق</button>':'')+'</div>'}
@@ -256,7 +255,7 @@ function addCond(){conds.push({field:'name',op:'contains',v:'',v2:''});renderCon
 function clearConds(){conds=[];renderConds();renderProducts()}
 function condValue(r,f){if(['Amazon','Jumia','Noon','Aman','Raneen','Raya'].includes(f)){let c=radarCache[(r.model||r.sku)+'|'+f];return c&&c.price?c.price:''}if(f==='flags')return (r.flags||[]).join(' | ');if(f==='fav')return r.fav?'مفضلة':'';return r[f]??''}
 function evalCond(r,c){let raw=condValue(r,c.field),txt=String(raw).toLowerCase(),v=String(c.v||'').toLowerCase(),num=parseFloat(String(raw).replace(/,/g,'')),vn=parseFloat(c.v),vn2=parseFloat(c.v2);
- if(c.op==='empty')return raw===''||raw==null||raw===0;
+ if(c.op==='empty')return raw===''||raw==null||raw===0||(c.field==='price'&&!(+raw>1));
  if(c.op==='notempty')return !(raw===''||raw==null||raw===0);
  if(c.op==='contains')return txt.includes(v);
  if(c.op==='eq')return txt===v||(/^-?[0-9.,]+$/.test(txt)&&/^-?[0-9.,]+$/.test(v)&&num===vn);
@@ -268,7 +267,7 @@ function evalCond(r,c){let raw=condValue(r,c.field),txt=String(raw).toLowerCase(
  return true}
 function passConds(r){if(!conds.length)return true;return $('condMode')?.value==='OR'?conds.some(c=>evalCond(r,c)):conds.every(c=>evalCond(r,c))}
 function marketPriceOf(r){let b=(typeof lowestRadar==='function')?lowestRadar(r):null;return r.market||(b?b.price:0)}
-function passFilters(r){if(window.kpiCheapOnly){let m=marketPriceOf(r);if(!(m&&r.price>m))return false}if(!passConds(r))return false;let q=($('search')?.value||'').toLowerCase();if(q&&![r.sku,r.name,r.model,r.brand,r.category,r.barcode].join(' ').toLowerCase().includes(q))return false;
+function passFilters(r){if(window.kpiCheapOnly){let m=marketPriceOf(r);if(!(m&&(r.newPrice||r.price)>m))return false}if(!passConds(r))return false;let q=($('search')?.value||'').toLowerCase();if(q&&![r.sku,r.name,r.model,r.brand,r.category,r.barcode].join(' ').toLowerCase().includes(q))return false;
  if(($('favOnly')?.checked||$('fFav')?.checked)&&!r.fav)return false;
  if($('fBrand')?.value&&r.brand!==$('fBrand').value)return false;
  if($('fCategory')?.value&&r.category!==$('fCategory').value)return false;
@@ -294,7 +293,7 @@ function deletePreset(){let n=$('presetList').value;if(!n)return;let p=presets()
 function exportFiltered(){if(employeeBlock())return;let data=outRows(filteredRows().map(([r])=>r));let wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(data),'المفلتر');saveBlob('zabtaha-filtered.xlsx',new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}))}
 function renderReview(){$('review').innerHTML=rows.map((r,i)=>[r,i]).filter(([r])=>r.flags&&r.flags.length).slice(0,200).map(([r,i])=>rowHtml(r,i)+'<button onclick="rows['+i+'].decision=\'موافق\';log(\'موافقة '+r.sku+'\');renderAll()">موافق رغم التنبيه</button><button class="red" onclick="rows['+i+'].decision=\'مرفوض\';log(\'رفض '+r.sku+'\');renderAll()">ارفض التعديل</button><span class="mut">'+r.decision+'</span>').join('')||'<p class="ok">مفيش حاجة محتاجة قرار.</p>'}
 function renderReport(){let low=rows.filter(r=>r.qty>0&&r.qty<=settings().stockAlert),exp=rows.filter(r=>r.market&&r.newPrice>r.market);
- $('report').innerHTML='<div class="grid">'+stats().map(x=>'<div class="stat"><span class="mut">'+x[0]+'</span><b>'+x[1]+'</b></div>').join('')+'</div><h3>تنبيه مخزون</h3>'+low.slice(0,30).map(r=>'<div class="row">'+esc(r.sku)+' '+esc(r.name)+' — كمية '+r.qty+'</div>').join('')+'<h3>أغلى من السوق</h3>'+exp.slice(0,30).map(r=>'<div class="row">'+esc(r.sku)+' '+esc(r.model)+' — إحنا '+fmt(r.newPrice)+' والسوق '+fmt(r.market)+'</div>').join('')}
+ $('report').innerHTML='<div class="grid">'+stats().map(x=>'<div class="stat"><span class="mut">'+x[0]+'</span><b>'+x[2]+'</b></div>').join('')+'</div><h3>تنبيه مخزون</h3>'+low.slice(0,30).map(r=>'<div class="row">'+esc(r.sku)+' '+esc(r.name)+' — كمية '+r.qty+'</div>').join('')+'<h3>أغلى من السوق</h3>'+exp.slice(0,30).map(r=>'<div class="row">'+esc(r.sku)+' '+esc(r.model)+' — إحنا '+fmt(r.newPrice)+' والسوق '+fmt(r.market)+'</div>').join('')}
 function renderHistory(){$('history').innerHTML=historyLog.map(x=>'<div class="row small">'+esc(x)+'</div>').join('')}
 function renderFavorites(){let ord=s=>{let k=TOP20.indexOf(s);return k<0?999:k};$('favorites').innerHTML='<p class="mut small">عدد المفضلة: '+rows.filter(r=>r.fav).length+'</p>'+rows.map((r,i)=>[r,i]).filter(([r])=>r.fav).sort((a,b)=>ord(a[0].sku)-ord(b[0].sku)).map(([r,i])=>rowHtml(r,i)).join('')||'<p class="mut">مفيش مفضلة لسه. دوس ☆ على أي منتج.</p>'}
 function renderAll(){audit();applyFavorites();updateFilterOptions();renderFavorites();renderRadar();renderStats();renderProducts();renderReview();renderReport();renderHistory()}
@@ -547,11 +546,11 @@ function refreshRadar(selectedOnly){
  if(Q.running||Q.paused&&Q.idx<Q.items.length){alert('طابور الاستخراج شغال أو موقوف. دوس استئناف عشان يكمل، أو وقف الكل الأول.');return}
  let list=rows.map((r,i)=>[r,i]).filter(([r])=>validModel(r.model)&&(includeZeroStock()||(+r.qty||0)>0)&&(selectedOnly==='fav'?r.fav:!selectedOnly||r.radarSel)).sort((a,b)=>(b[0].fav?1:0)-(a[0].fav?1:0));
  if(!list.length){alert(selectedOnly==='fav'?'مفيش مفضلة بموديل واضح':selectedOnly?'حدد منتج واحد على الأقل من جدول الرادار':'مفيش منتجات بموديل واضح. استورد ملف ERP الأول.');return}
- if(list.length>50&&!confirm('هيتفحص '+list.length+' منتج × 6 منصات = '+(list.length*6)+' صفحة بالترتيب في الطابور، وده ممكن ياخد وقت طويل. أكمل؟'))return;
+ if(list.length>50&&!confirm('هيتفحص '+list.length+' منتج × 7 منصات = '+(list.length*7)+' صفحة بالترتيب في الطابور، وده ممكن ياخد وقت طويل. أكمل؟'))return;
  Q.items=[];list.forEach(([r,i])=>PLATFORMS.forEach(p=>Q.items.push({i,sku:r.sku,model:r.model,plat:p[0],status:'waiting',attempts:0,pageRetries:0})));
  Q.idx=0;Q.paused=false;Q.stopped=false;Q.captcha=false;Q.startedAt=Date.now();radarStop=false;
  if($('queueLog'))$('queueLog').innerHTML='';
- qLog('بدأ طابور: '+list.length+' منتج × 6 منصات = '+Q.items.length+' صفحة');
+ qLog('بدأ طابور: '+list.length+' منتج × 7 منصات = '+Q.items.length+' صفحة');
  qProgress('بدأ طابور الاستخراج التلقائي');
  runQueue();
 }
@@ -916,7 +915,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  '<p class="small mut">القراءة الحية بتجرب 4 مسارات: Codetabs وAllOrigins والقارئ الذكي والمباشر، 8 عمال بالتوازي، من غير تأخير 3 ثواني. الفيد المؤكد بيتفحص كل 30 ثانية. «مش موجود» بس بعد بحث ناجح بكل الصيغ.</p>';
  let home=document.querySelector('#tab-home');home.insertBefore(d,home.children[1]||null);
  let upd=()=>{let e=document.getElementById('aiHelpText');if(e)e.textContent=aiHelp()};setInterval(upd,5000);upd();
- let delay=document.getElementById('radarDelay');if(delay){delay.value=0;delay.min=0}
+ let delay=document.getElementById('radarDelay');if(delay){delay.min=0}
 });
 
 // Live feed polling + flash/alert + favorites auto-refresh
@@ -948,7 +947,7 @@ document.getElementById('pinForm').addEventListener('submit',async e=>{e.prevent
  btn.disabled=true;btn.textContent='بيفتح…';err.textContent='';
  try{const data=await unlockERP(document.getElementById('pinInput').value.trim());
   window.ERP_PRELOAD=data.map(o=>[o['الرقم التسلسلي SKU']||'',o['المنتج']||'',o['سعر البيع']||0,o['المخزون الحالي']||0,o['الفئة']||'',o['العلامة التجارية']||'',o['موديل']||o['كود']||'']);
-  preloadERP();persistRows('2026-12-19');let n=seedFeed();renderAll();
+  if((localStorage.getItem('salemUpdateDate')||'')<='2026-12-19'||!loadSavedRows()){preloadERP();persistRows('2026-12-19')}let n=seedFeed();renderAll();
   document.getElementById('pinGate').remove();
   if(n)console.log('feed prices seeded',n);
  }catch(ex){err.textContent='الرقم السري غلط، جرّب تاني';btn.disabled=false;btn.textContent='افتح المنتجات'}});
@@ -1079,13 +1078,13 @@ document.addEventListener('DOMContentLoaded',()=>{let d=document.getElementById(
    '<p class="small mut">الدومين الجديد: <b>salemelectriceg.com</b> — هيتربط بالمتجر بعد دخول Hostinger وسلة، وwww هيتحول لنفس المتجر.</p>';
   ai.appendChild(box);
   const fresh=()=>{const e=document.getElementById('aiFresh');if(!e)return;
-   const upd=(window.PRICE_FEED&&PRICE_FEED.updated)||'غير معروف';
+   const upd=(PRICE_FEED.updated)||'غير معروف';
    e.textContent='آخر فيد أسعار مؤكد: '+upd+' • '+(PRICE_FEED.prices||0)+' سعر لـ'+(PRICE_FEED.products||0)+' منتج • بيتفحص كل 30 ثانية.'};
   fresh(); setInterval(fresh,30000);
  });
  window.aiOpportunities=function(){
   const out=document.getElementById('aiV2Out'); const scored=[];
-  (window.rows||[]).forEach(r=>{if(!(+r.qty>0)||!(+r.price>0))return;
+  (rows||[]).forEach(r=>{if(!(+r.qty>0)||!(+r.price>0))return;
    const model=modelOf(r)||r.sku, prices=PLATFORMS.map(p=>[p[1],radarCache[model+'|'+p[0]]]).filter(x=>x[1]&&x[1].price).sort((a,b)=>a[1].price-b[1].price);
    if(!prices.length)return;
    const comm=/ثلاجة|غسالة|بوتاجاز|تكييف|شاشة|تلفزيون|ديب|فريزر|بلت|built/i.test(r.name+' '+(r.cat||''))?0.064:0.10;
@@ -1097,7 +1096,7 @@ document.addEventListener('DOMContentLoaded',()=>{let d=document.getElementById(
  };
  window.aiMissingFav=function(){
   const out=document.getElementById('aiV2Out'), miss=[];
-  (window.rows||[]).filter(r=>r.fav).forEach(r=>{const model=modelOf(r)||r.sku;
+  (rows||[]).filter(r=>r.fav).forEach(r=>{const model=modelOf(r)||r.sku;
    const n=PLATFORMS.filter(p=>radarCache[model+'|'+p[0]]&&radarCache[model+'|'+p[0]].price).length;
    if(n<PLATFORMS.length)miss.push(r.name+' | '+model+' | عندك '+n+'/'+PLATFORMS.length+' أسعار')});
   out.textContent=miss.length?('المفضلة الناقصة:\n'+miss.join('\n')+'\nدوس «حدّث المفضلة بسرعة» وسيبها تكمل.'):'كل المفضلة عندها أسعار المنصات السبعة.';
@@ -1116,9 +1115,9 @@ document.addEventListener('DOMContentLoaded',()=>{let d=document.getElementById(
 // ZABTAHA_V3_SANITY 2026-12-19: reject installment/model-number/insane extracted prices vs ERP, purge bad live cache
 (function(){
  function purgeInsane(){
-  if(!(window.rows||rows||[]).length)return 0;
+  if(!(rows||[]).length)return 0;
   const erpByKey={};
-  (window.rows||rows).forEach(r=>{radarKeys(r).forEach(k=>erpByKey[k]=+r.price||+r.oldPrice||0)});
+  (rows).forEach(r=>{radarKeys(r).forEach(k=>erpByKey[k]=+r.price||+r.oldPrice||0)});
   let n=0;
   Object.keys(radarCache).forEach(key=>{
    const i=key.lastIndexOf('|'); if(i<0)return;
@@ -1185,8 +1184,8 @@ document.addEventListener('DOMContentLoaded',()=>{let d=document.getElementById(
    const before=rawBefore.split(/\s+أو\s+|\||;|،|الآن|الكاش|السعر الحالي/).pop();
    const after=rawAfter.split(/\s+أو\s+|\||;|،/)[0];
    const ctx=before+' '+after;
-   if(/(قسط|تقسيط|شهري|دفعة|مقدم|installment|monthly|down payment)\D{0,12}$/i.test(before))continue;
-   if(/^\s*(شهري|في الشهر|\/\s*شهر|monthly|per month|\/\s*month|على\s*\d+\s*(شهر|شهور)|بدون فوائد)/i.test(after))continue;
+   if(/(قسط|تقسيط|شهري|دفعة|مقدم|installment|monthly|down payment)[^0-9]{0,25}$/i.test(before))continue;
+   if(/^\s*(شهري|في الشهر|\/\s*شهر|monthly|per month|\/\s*month|على\s*\d+\s*(شهر|شهور)|بدون فوائد|قسط|تقسيط|دفعة|مقدم|installment|السعر القديم|قبل الخصم|شحن|توصيل)/i.test(after))continue;
    if(OLD.test(before.slice(-60)))continue;
    if(SHIP.test(before.slice(-45))&&v<1000)continue;
    // installment arithmetic: a much larger explicit cash candidate in same card
@@ -1250,9 +1249,9 @@ document.addEventListener('DOMContentLoaded',()=>{let d=document.getElementById(
  const platMap={amazon:'Amazon',jumia:'Jumia',noon:'Noon',aman:'Aman',raneen:'Raneen',raya:'Raya',cairosales:'CairoSales'};
  seedFeed=function(){
   purgeOldLive();
-  const bySku={};(rows||[]).forEach(r=>bySku[r.sku]=r);let n=0;
-  Object.entries((window.PRICE_FEED&&PRICE_FEED.data)||{}).forEach(([sku,plats])=>{
-   const r=bySku[sku];if(!r)return;
+  const bySku={};(rows||[]).forEach(r=>bySku[String(r.sku).toUpperCase()]=r);let n=0;
+  Object.entries((PRICE_FEED.data)||{}).forEach(([sku,plats])=>{
+   const r=bySku[String(sku).toUpperCase()];if(!r)return;
    Object.entries(plats).forEach(([pk,v])=>{
     const plat=platMap[pk];if(!plat||!v.price)return;
     const feedTime=v.time||v.datetime||((v.date||'2026-12-19')+'T'+((PRICE_FEED.updated||'').slice(11,16)||'18:41')+':00');
