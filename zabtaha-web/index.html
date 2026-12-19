@@ -949,25 +949,60 @@ function aiLocalAnswer(q,r){let ctx=aiProductContext(r);
  let comm=/ثلاجة|غسالة|بوتاجاز|تكييف|شاشة|تلفزيون|ديب|فريزر|بلت|built/i.test(r.name+' '+(r.cat||''))?0.064:0.10;
  let after=Math.round(r.price/(1-comm));
  return ctx+'\nسعر ERP بعد عمولة '+(comm*100)+'% = '+fmt(after)+' جنيه.'+(prices.length?'\nأقل سعر محفوظ: '+fmt(prices[0][1].price)+' على '+prices[0][0]+'، الفرق عن سعر ما بعد العمولة '+fmt(prices[0][1].price-after)+' جنيه.':'\nلسه مفيش سعر منصة محفوظ للمنتج ده؛ دوس تحديث المفضلة أو افتح بحث المنصات.')+'\nدي قراءة محلية من بيانات الموقع، مش تغيير سعر؛ القرار ليك.'}
-async function aiAskModel(){let q=document.getElementById('aiChatQ').value.trim(),out=document.getElementById('aiChatOut'),btn=document.getElementById('aiChatBtn');
- if(!q){out.textContent='اكتب سؤالك الأول يا عماد.';return}
- let r=aiFindProduct(q),local=aiLocalAnswer(q,r);btn.disabled=true;btn.textContent='بيفكر…';out.textContent='بيسأل الموديل المجاني…';
- let prompt='انت مساعد أسعار لعماد في سالم إليكتريك. جاوب بالعامية المصرية، ملخص الأول، أرقام دقيقة من البيانات دي بس، ومتخترعش سعر أو بائع، ومتغيرش أي سعر أو كمية. لو البيانات ناقصة قول ناقص إيه.\nالبيانات:\n'+aiProductContext(r)+'\nسؤال عماد: '+q;
- try{let ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),45000);
-  let res=await fetch('https://text.pollinations.ai/'+encodeURIComponent(prompt)+'?model=openai-fast',{signal:ctl.signal,cache:'no-store'});clearTimeout(t);
+async function aiPollinations(prompt){let ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),45000);
+ try{let res=await fetch('https://text.pollinations.ai/'+encodeURIComponent(prompt)+'?model=openai-fast',{signal:ctl.signal,cache:'no-store'});
   let txt=(await res.text()).trim();
   if(!res.ok||!txt||/payment required|rate limit|too many/i.test(txt))throw new Error('provider limit');
-  out.textContent=txt+'\n\n— موديل Pollinations المجاني (من غير مفتاح أو دفع). اتبعت سؤالك وملخص المنتج المحدد بس، مش ملف ERP كله.';
- }catch(e){out.textContent='الموديل المجاني واقف أو وصل حد المزود دلوقتي، فده البديل المحلي اللي شغال دايمًا من غير دفع أو حدود من الموقع:\n\n'+local}
+  return txt+'\n\n— Pollinations المجاني (من غير مفتاح أو دفع). اتبعت سؤالك وملخص المنتج المحدد بس، مش ملف ERP كله.';
+ }finally{clearTimeout(t)}}
+async function aiGemini(prompt,key){let ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),45000);
+ try{let res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent',{method:'POST',signal:ctl.signal,headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify({contents:[{parts:[{text:prompt}]}]})});
+  let data=await res.json().catch(()=>null);
+  let txt=data?.candidates?.[0]?.content?.parts?.map(x=>x.text||'').join('').trim();
+  if(!res.ok||!txt)throw new Error(data?.error?.message||'Gemini error');
+  return txt+'\n\n— Gemini بمفتاحك المحفوظ على جهازك بس. اتبعت سؤالك وملخص المنتج المحدد بس، مش ملف ERP كله.';
+ }finally{clearTimeout(t)}}
+function aiSaveGeminiKey(){let v=document.getElementById('aiGeminiKey').value.trim(),out=document.getElementById('aiChatOut');
+ if(!v){out.textContent='الصق مفتاح Gemini الأول، أو سيبه فاضي واستخدم Pollinations المجاني.';return}
+ localStorage.setItem('zabtaha_gemini_key',v);document.getElementById('aiGeminiKey').value='';
+ document.getElementById('aiProvider').value='gemini';
+ out.textContent='اتحفظ مفتاح Gemini على الجهاز ده بس، مش في الموقع العام ومش بيتبعت غير لجوجل وقت السؤال. دلوقتي اسأل.'}
+function aiClearGeminiKey(){localStorage.removeItem('zabtaha_gemini_key');document.getElementById('aiProvider').value='pollinations';
+ document.getElementById('aiChatOut').textContent='اتمسح مفتاح Gemini من الجهاز ده. رجعنا لـPollinations المجاني من غير مفتاح.'}
+async function aiAskModel(){let q=document.getElementById('aiChatQ').value.trim(),out=document.getElementById('aiChatOut'),btn=document.getElementById('aiChatBtn');
+ if(!q){out.textContent='اكتب سؤالك الأول يا عماد.';return}
+ let r=aiFindProduct(q),local=aiLocalAnswer(q,r),provider=document.getElementById('aiProvider')?.value||'pollinations';
+ if(provider==='local'){out.textContent=local;return}
+ btn.disabled=true;btn.textContent='بيفكر…';out.textContent='بيسأل الموديل…';
+ let prompt='انت مساعد أسعار لعماد في سالم إليكتريك. جاوب بالعامية المصرية، ملخص الأول، أرقام دقيقة من البيانات دي بس، ومتخترعش سعر أو بائع، ومتغيرش أي سعر أو كمية. لو البيانات ناقصة قول ناقص إيه.\nالبيانات:\n'+aiProductContext(r)+'\nسؤال عماد: '+q;
+ try{
+  if(provider==='gemini'){let key=localStorage.getItem('zabtaha_gemini_key')||'';
+   if(!key)throw new Error('no-key');
+   out.textContent=await aiGemini(prompt,key);
+  }else out.textContent=await aiPollinations(prompt);
+ }catch(e){
+  if(provider==='gemini'&&e.message==='no-key'){out.textContent='لسه ما لصقتش مفتاح Gemini على الجهاز ده. الصقه مرة واحدة تحت، أو اختار Pollinations المجاني.\n\n'+local}
+  else if(provider==='gemini'){try{out.textContent='Gemini وقف دلوقتي ('+e.message+')، فجربت Pollinations المجاني:\n\n'+await aiPollinations(prompt)}
+   catch(e2){out.textContent='Gemini وPollinations واقفين دلوقتي، فده التحليل المحلي اللي شغال دايمًا من غير دفع أو حدود من الموقع:\n\n'+local}}
+  else out.textContent='الموديل المجاني واقف أو وصل حد المزود دلوقتي، فده التحليل المحلي اللي شغال دايمًا من غير دفع أو حدود من الموقع:\n\n'+local;
+ }
  btn.disabled=false;btn.textContent='اسأل الذكاء الاصطناعي'}
 document.addEventListener('DOMContentLoaded',()=>{let d=document.getElementById('aiHelper');if(!d||document.getElementById('aiChatQ'))return;
  let box=document.createElement('div');box.style.cssText='margin-top:12px;border-top:1px solid #ddd;padding-top:10px';
- box.innerHTML='<h3>🧠 اسأل موديل ذكاء اصطناعي مجاني</h3>'+
+ box.innerHTML='<h3>🧠 اسأل موديل ذكاء اصطناعي</h3>'+
+ '<label class="small">الموديل</label><select id="aiProvider">'+
+ '<option value="pollinations">Pollinations — مجاني من غير مفتاح (الافتراضي)</option>'+
+ '<option value="gemini">Gemini — الأقوى، بمفتاحك المحفوظ على جهازك بس</option>'+
+ '<option value="local">تحليل محلي فوري — من غير إنترنت موديل</option></select>'+
+ '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0"><input id="aiGeminiKey" type="password" autocomplete="off" placeholder="الصق مفتاح Gemini مرة واحدة (اختياري)" style="flex:1;min-width:200px">'+
+ '<button class="alt" onclick="aiSaveGeminiKey()">احفظ على الجهاز</button>'+
+ '<button class="alt" onclick="aiClearGeminiKey()">امسح المفتاح</button></div>'+
  '<textarea id="aiChatQ" rows="3" placeholder="مثال: أبيع ZCG64396XB بكام؟ أو إيه أرخص منصة للمنتج ده؟"></textarea>'+
  '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0"><button class="gold" id="aiChatBtn" onclick="aiAskModel()">اسأل الذكاء الاصطناعي</button>'+
  '<button class="alt" onclick="document.getElementById(\'aiChatOut\').textContent=aiLocalAnswer(document.getElementById(\'aiChatQ\').value,aiFindProduct(document.getElementById(\'aiChatQ\').value))">تحليل محلي فوري</button></div>'+
- '<div id="aiChatOut" style="white-space:pre-wrap;background:#f7f7f7;border-radius:10px;padding:10px;min-height:44px">اكتب الموديل فوق وسؤالك هنا. الموديل مجاني من غير مفتاح أو دفع، ولو وقف أو وصل حد المزود التحليل المحلي يشتغل على طول.</div>'+
- '<p class="small mut">الخصوصية: بيتبعت سؤالك وملخص المنتج المحدد بس للموديل، مش ملف ERP كله ولا الرقم السري.</p>';
+ '<div id="aiChatOut" style="white-space:pre-wrap;background:#f7f7f7;border-radius:10px;padding:10px;min-height:44px">Pollinations مجاني من غير مفتاح وينفع للسؤال السريع. Gemini أقوى في الفهم والحساب، بس مفتاحه ما يتحطش في الموقع العام؛ الصقه هنا مرة ويتحفظ على جهازك بس. لو أي موديل وقف، اللي بعده والتحليل المحلي يشتغلوا على طول.</div>'+
+ '<p class="small mut">الخصوصية: بيتبعت سؤالك وملخص المنتج المحدد بس للموديل، مش ملف ERP كله ولا الرقم السري. مفتاح Gemini بيتحفظ في متصفح الجهاز ده بس ومش بيتنشر في الموقع.</p>';
+ if(localStorage.getItem('zabtaha_gemini_key'))document.getElementById('aiProvider').value='gemini';
  d.appendChild(box)});
 
 </script>
