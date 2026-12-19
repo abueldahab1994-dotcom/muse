@@ -935,5 +935,40 @@ document.getElementById('pinForm').addEventListener('submit',async e=>{e.prevent
   if(n)console.log('feed prices seeded',n);
  }catch(ex){err.textContent='الرقم السري غلط، جرّب تاني';btn.disabled=false;btn.textContent='افتح المنتجات'}});
 setTimeout(()=>document.getElementById('pinInput')?.focus(),50);
+
+// ===== Free AI model assistant (Pollinations Classic, no key/payment) + local fallback =====
+function aiFindProduct(q){q=(q||'').toUpperCase();let m=document.getElementById('aiQuery')?.value.trim().toUpperCase();
+ return rows.find(r=>{let model=(modelOf(r)||'').toUpperCase();return (m&&(model===m||r.sku===m))||(model&&q.includes(model))||(r.sku&&q.includes(r.sku))})||null}
+function aiProductContext(r){if(!r)return 'مفيش منتج محدد من ERP.';
+ let model=modelOf(r)||r.sku,lines=[r.name+' | SKU '+r.sku+' | موديل '+model+' | ERP '+fmt(r.price)+' جنيه | مخزون '+r.qty];
+ PLATFORMS.forEach(p=>{let c=radarCache[model+'|'+p[0]];lines.push(p[1]+': '+(c&&c.price?fmt(c.price)+' جنيه'+(c.seller?' عند '+c.seller:'')+' ('+(c.source||c.status||'')+')':(c?c.status:'لسه ما اتفحصش')) )});
+ return lines.join('\n')}
+function aiLocalAnswer(q,r){let ctx=aiProductContext(r);
+ if(!r)return 'المساعد المحلي شغال دايمًا من غير حدود: اكتب الموديل أو SKU في الخانة اللي فوق واسألني، وأنا أطلع سعر ERP والمخزون وأسعار المنصات المحفوظة وأقل سعر. '+aiHelp();
+ let model=modelOf(r)||r.sku,prices=PLATFORMS.map(p=>[p[1],radarCache[model+'|'+p[0]]]).filter(x=>x[1]&&x[1].price).sort((a,b)=>a[1].price-b[1].price);
+ let comm=/ثلاجة|غسالة|بوتاجاز|تكييف|شاشة|تلفزيون|ديب|فريزر|بلت|built/i.test(r.name+' '+(r.cat||''))?0.064:0.10;
+ let after=Math.round(r.price/(1-comm));
+ return ctx+'\nسعر ERP بعد عمولة '+(comm*100)+'% = '+fmt(after)+' جنيه.'+(prices.length?'\nأقل سعر محفوظ: '+fmt(prices[0][1].price)+' على '+prices[0][0]+'، الفرق عن سعر ما بعد العمولة '+fmt(prices[0][1].price-after)+' جنيه.':'\nلسه مفيش سعر منصة محفوظ للمنتج ده؛ دوس تحديث المفضلة أو افتح بحث المنصات.')+'\nدي قراءة محلية من بيانات الموقع، مش تغيير سعر؛ القرار ليك.'}
+async function aiAskModel(){let q=document.getElementById('aiChatQ').value.trim(),out=document.getElementById('aiChatOut'),btn=document.getElementById('aiChatBtn');
+ if(!q){out.textContent='اكتب سؤالك الأول يا عماد.';return}
+ let r=aiFindProduct(q),local=aiLocalAnswer(q,r);btn.disabled=true;btn.textContent='بيفكر…';out.textContent='بيسأل الموديل المجاني…';
+ let prompt='انت مساعد أسعار لعماد في سالم إليكتريك. جاوب بالعامية المصرية، ملخص الأول، أرقام دقيقة من البيانات دي بس، ومتخترعش سعر أو بائع، ومتغيرش أي سعر أو كمية. لو البيانات ناقصة قول ناقص إيه.\nالبيانات:\n'+aiProductContext(r)+'\nسؤال عماد: '+q;
+ try{let ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),45000);
+  let res=await fetch('https://text.pollinations.ai/'+encodeURIComponent(prompt)+'?model=openai-fast',{signal:ctl.signal,cache:'no-store'});clearTimeout(t);
+  let txt=(await res.text()).trim();
+  if(!res.ok||!txt||/payment required|rate limit|too many/i.test(txt))throw new Error('provider limit');
+  out.textContent=txt+'\n\n— موديل Pollinations المجاني (من غير مفتاح أو دفع). اتبعت سؤالك وملخص المنتج المحدد بس، مش ملف ERP كله.';
+ }catch(e){out.textContent='الموديل المجاني واقف أو وصل حد المزود دلوقتي، فده البديل المحلي اللي شغال دايمًا من غير دفع أو حدود من الموقع:\n\n'+local}
+ btn.disabled=false;btn.textContent='اسأل الذكاء الاصطناعي'}
+document.addEventListener('DOMContentLoaded',()=>{let d=document.getElementById('aiHelper');if(!d||document.getElementById('aiChatQ'))return;
+ let box=document.createElement('div');box.style.cssText='margin-top:12px;border-top:1px solid #ddd;padding-top:10px';
+ box.innerHTML='<h3>🧠 اسأل موديل ذكاء اصطناعي مجاني</h3>'+
+ '<textarea id="aiChatQ" rows="3" placeholder="مثال: أبيع ZCG64396XB بكام؟ أو إيه أرخص منصة للمنتج ده؟"></textarea>'+
+ '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0"><button class="gold" id="aiChatBtn" onclick="aiAskModel()">اسأل الذكاء الاصطناعي</button>'+
+ '<button class="alt" onclick="document.getElementById(\'aiChatOut\').textContent=aiLocalAnswer(document.getElementById(\'aiChatQ\').value,aiFindProduct(document.getElementById(\'aiChatQ\').value))">تحليل محلي فوري</button></div>'+
+ '<div id="aiChatOut" style="white-space:pre-wrap;background:#f7f7f7;border-radius:10px;padding:10px;min-height:44px">اكتب الموديل فوق وسؤالك هنا. الموديل مجاني من غير مفتاح أو دفع، ولو وقف أو وصل حد المزود التحليل المحلي يشتغل على طول.</div>'+
+ '<p class="small mut">الخصوصية: بيتبعت سؤالك وملخص المنتج المحدد بس للموديل، مش ملف ERP كله ولا الرقم السري.</p>';
+ d.appendChild(box)});
+
 </script>
 </body></html>
