@@ -1126,7 +1126,7 @@ document.addEventListener('DOMContentLoaded',()=>{let d=document.getElementById(
      n++;
    }
   });
-  if(n)try{localStorage.setItem('radarCache',JSON.stringify(radarCache))}catch(e){}
+  if(n){try{localStorage.setItem('radarCache',JSON.stringify(radarCache))}catch(e){} if(typeof seedFeed==='function'&&!purgeInsane._seeding){purgeInsane._seeding=true;try{seedFeed()}catch(e){} purgeInsane._seeding=false}}
   return n;
  }
  window.purgeInsaneRadar=purgeInsane;
