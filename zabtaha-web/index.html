@@ -46,6 +46,16 @@ table{width:100%;border-collapse:collapse;font-size:.92rem}td,th{border-bottom:1
 label{font-weight:700}.small{font-size:.88rem}.hidden{display:none}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:20;display:none;align-items:center;justify-content:center;padding:16px}.modal.on{display:flex}.modalBox{background:var(--card);color:var(--ink);border-radius:18px;padding:18px;max-width:520px;width:100%;max-height:88vh;overflow:auto}.bar{height:12px;background:var(--line);border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:var(--gr);width:0%}
 @media print{nav,header .no-print,button{display:none}main{padding:0}}
+
+/* desktop full-width fix 2026-12-19 */
+html,body{max-width:100%;overflow-x:hidden}
+main{width:100%;max-width:1600px;margin:0 auto}
+.scroll{width:100%;max-width:100%;overflow-x:auto;overflow-y:auto}
+#radarTable{width:100%;min-width:0;table-layout:auto}
+#radarTable td,#radarTable th{min-width:88px;max-width:170px;overflow-wrap:anywhere}
+#radarTable td:nth-child(2),#radarTable th:nth-child(2){min-width:180px;max-width:260px}
+@media(min-width:768px){main{padding:16px 20px 120px}#radarTable{font-size:.88rem}}
+@media(max-width:767px){#radarTable{min-width:1040px}#radarTable td,#radarTable th{min-width:112px}}
 </style></head><body>
 <header><h1>ظبطها</h1><p>راجع وظبط ونزّل — من غير رفع تلقائي</p></header>
 <main>
@@ -60,6 +70,7 @@ label{font-weight:700}.small{font-size:.88rem}.hidden{display:none}
 <p class="small mut">التحديث بيبدل الأسعار والمخزون بس، وبيحافظ على المفضلة والقواعد وأسعار الرادار.</p><div id="updateMsg"></div></div>
  <div class="card"><h2>تحديث الأسعار</h2>
 <label>نطاق التحديث</label><select id="priceScope"><option value="fav">المفضلة الأول ⭐</option><option value="all">كل المنتجات</option><option value="selected">المحدد في الرادار</option></select>
+<label style="display:flex;gap:8px;align-items:center;margin:8px 0"><input type="checkbox" id="includeZero" style="width:auto" onchange="syncZero(this.checked)"> ضمّن المخزون الصفر (الافتراضي: المتوفر بس)</label>
 <button class="gold" style="width:100%;font-size:1.2rem;padding:16px" onclick="updatePrices()">🔄 تحديث الأسعار دلوقتي</button>
 <div id="priceProgress" class="small mut"></div><p class="small mut" id="lastPriceUpdate"></p></div>
 <div class="card"><h2>ابدأ الشيت</h2>
@@ -117,6 +128,7 @@ label{font-weight:700}.small{font-size:.88rem}.hidden{display:none}
 <label>تنبيه لو اتغير أكثر من جنيه<input id="radarDelta" type="number" value="10"></label></div>
 <button class="gold" style="width:100%;font-size:1.15rem;padding:15px" onclick="updatePrices()">🔄 تحديث الأسعار</button>
 <label>النطاق</label><select id="priceScope2"><option value="fav">المفضلة الأول ⭐</option><option value="all">كل المنتجات</option><option value="selected">المحدد</option></select>
+<label style="display:flex;gap:8px;align-items:center;margin:8px 0"><input type="checkbox" id="includeZero2" style="width:auto" onchange="syncZero(this.checked)"> ضمّن المخزون الصفر (الافتراضي: المتوفر بس)</label>
 <p class="small mut" id="lastPriceUpdate2"></p>
 <button onclick="refreshRadar(true)">حدّث المحدد</button><button class="gold" onclick="refreshRadar(false)">حدّث الكل على دفعات</button>
 <div class="card" id="queueBox" style="margin:10px 0"><b>طابور الاستخراج التلقائي</b>
@@ -514,9 +526,11 @@ async function runQueue(){
  else qProgress();
  renderRadar();
 }
-async function refreshRadar(selectedOnly){
+async function syncZero(v){let a=$('includeZero'),b=$('includeZero2');if(a)a.checked=v;if(b)b.checked=v}
+function includeZeroStock(){return !!($('includeZero2')?.checked||$('includeZero')?.checked)}
+function refreshRadar(selectedOnly){
  if(Q.running||Q.paused&&Q.idx<Q.items.length){alert('طابور الاستخراج شغال أو موقوف. دوس استئناف عشان يكمل، أو وقف الكل الأول.');return}
- let list=rows.map((r,i)=>[r,i]).filter(([r])=>validModel(r.model)&&(selectedOnly==='fav'?r.fav:!selectedOnly||r.radarSel)).sort((a,b)=>(b[0].fav?1:0)-(a[0].fav?1:0));
+ let list=rows.map((r,i)=>[r,i]).filter(([r])=>validModel(r.model)&&(includeZeroStock()||(+r.qty||0)>0)&&(selectedOnly==='fav'?r.fav:!selectedOnly||r.radarSel)).sort((a,b)=>(b[0].fav?1:0)-(a[0].fav?1:0));
  if(!list.length){alert(selectedOnly==='fav'?'مفيش مفضلة بموديل واضح':selectedOnly?'حدد منتج واحد على الأقل من جدول الرادار':'مفيش منتجات بموديل واضح. استورد ملف ERP الأول.');return}
  if(list.length>50&&!confirm('هيتفحص '+list.length+' منتج × 6 منصات = '+(list.length*6)+' صفحة بالترتيب في الطابور، وده ممكن ياخد وقت طويل. أكمل؟'))return;
  Q.items=[];list.forEach(([r,i])=>PLATFORMS.forEach(p=>Q.items.push({i,sku:r.sku,model:r.model,plat:p[0],status:'waiting',attempts:0,pageRetries:0})));
