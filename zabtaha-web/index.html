@@ -1312,4 +1312,151 @@ document.addEventListener('DOMContentLoaded',()=>{let d=document.getElementById(
  document.addEventListener('DOMContentLoaded',()=>setTimeout(()=>{try{if((rows||[]).length){seedFeed();renderAll()}}catch(e){}},300));
 })();
 </script>
+
+<!-- AGENTS-SECTION-START -->
+<style>
+#tab-agents .ag-kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+#tab-agents .ag-kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;cursor:pointer;text-align:right}
+#tab-agents .ag-kpi b{font-size:1.45rem;display:block;color:var(--gr)}
+#tab-agents .ag-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin:10px 0}
+#tab-agents .ag-chip{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:3px 8px;margin:2px;font-size:.82rem}
+#tab-agents .ag-opp{border-color:#2e7d32;background:#eef7ee}body.dark #tab-agents .ag-opp{background:#1d2b1d}
+#tab-agents .ag-danger{border-color:#c62828;background:#fff1f1}body.dark #tab-agents .ag-danger{background:#331d1d}
+#tab-agents .ag-tools{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+#tab-agents .ag-tools button{flex:1;min-width:105px}
+#tab-agents .ag-cat{font-weight:800;color:var(--gr);margin-top:14px}
+@media(min-width:700px){#tab-agents .ag-kpis{grid-template-columns:repeat(4,1fr)}}
+</style>
+<script>
+(function(){
+if(document.getElementById('tab-agents'))return;
+var TOP50=[{"n": 1, "sku": "SAL4668", "name": "بوتاجاز زانوسي 60سم كول ماكس مروحه ديجيتال امان كامل الاصدار الجديد ZCG64396XB -6576", "model": "ZCG64396XB", "cat": "بوتاجاز", "qty": 13, "erp": 11320, "after": 12094}, {"n": 2, "sku": "SAL0743", "name": "غساله اطباق فريش 12 فرد نيو فضي 13746 A15-60-SR", "model": "A15-60-SR", "cat": "غسالات", "qty": 2, "erp": 14000, "after": 14957}, {"n": 3, "sku": "SAL08600", "name": "سخان مياة فورى فريش 9 كيلو وات - أبيض - موديل 11566", "model": "500011566", "cat": "سخانات", "qty": 13, "erp": 6790, "after": 7254}, {"n": 4, "sku": "SAL09182", "name": "سخان غاز اولمبيك بوتجاز 3-اكرتين ديجيتال بمدخنه غاز طبيعي 945105584 10 لتر", "model": "945105584", "cat": "سخانات", "qty": 98, "erp": 6379, "after": 6815}, {"n": 5, "sku": "SAL08415", "name": "سخان كهربائي فرتيجو فلات اتلانتك 12900 50 لتر", "model": "12900", "cat": "سخانات", "qty": 6, "erp": 8975, "after": 9589}, {"n": 6, "sku": "SAL08401", "name": "شاشه جرونيكس 32 بوصه 32GXNF820", "model": "32GXNF820", "cat": "شاشات", "qty": 14, "erp": 5250, "after": 5609}, {"n": 7, "sku": "SAL1015", "name": "غساله اطباق بيكو 15 فرد ستانلس 105177 BDFN26520XQ", "model": "BDFN26520XQ", "cat": "غسالات", "qty": 2, "erp": 25500, "after": 27244}, {"n": 8, "sku": "SAL4763", "name": "سخان زانوسي 6 لتر غاز ابيض 945105567 ZYG06313WL", "model": "ZYG06313WL", "cat": "سخانات", "qty": 9, "erp": 5381, "after": 5749}, {"n": 9, "sku": "SAL2667", "name": "ديب فريزر راسي الكتروستار 6 درج ماجيستا ديفروست رمادي LD260DMJD6", "model": "LD260DMJD", "cat": "ديبات", "qty": 7, "erp": 14250, "after": 15224}, {"n": 10, "sku": "SAL08513", "name": "سخان اتلانتيك فورتيجو 50 لتر 831290", "model": "831290", "cat": "سخانات", "qty": 3, "erp": 8975, "after": 9589}, {"n": 11, "sku": "SAL2502", "name": "غساله اتوماتيك هايير 8 ك فضي HW80-BP14929AS6", "model": "HW80-BP14929AS6", "cat": "غسالات", "qty": 4, "erp": 15724, "after": 16799}, {"n": 12, "sku": "SAL4574", "name": "غساله فوق اتوماتيك وايت بوينت العبد 12 ك رمادي WPTL12DGGLA", "model": "WPTL12DGGLA", "cat": "غسالات", "qty": 19, "erp": 13299, "after": 14208}, {"n": 13, "sku": "SAL1542", "name": "سخان غاز اريستون 10 لتر EVO 10L", "model": "EVO 10L", "cat": "سخانات", "qty": 49, "erp": 6200, "after": 6624}, {"n": 14, "sku": "SAL2668", "name": "ديب فريزر راسي الكتروستار 6 درج نوفروست ماجيستا فضي LD260NFJD6 R134", "model": "LD260NFJD", "cat": "ديبات", "qty": 2, "erp": 18500, "after": 19765}, {"n": 15, "sku": "SAL4582", "name": "غساله فوق اتوماتيك وايت بوينت العبد 14 ك اسود تاتش جرافيك WPTL14DGRFGBMA", "model": "WPTL14DGRFGBMA", "cat": "غسالات", "qty": 31, "erp": 15999, "after": 17093}, {"n": 16, "sku": "SAL09097", "name": "شاشه هايير 55 بوصه S80 سمارت H55S80GUX", "model": "H55S80GUX", "cat": "شاشات", "qty": 20, "erp": 19500, "after": 20833}, {"n": 17, "sku": "SAL3032", "name": "سخان اولمبيك كهرباء 50لتر هيرو بلس ديجيتال ابيض OYE05021WN 945105413", "model": "OYE05021WN", "cat": "سخانات", "qty": 184, "erp": 4150, "after": 4611}, {"n": 18, "sku": "SAL4583", "name": "غساله فوق اتوماتيك وايت بوينت العبد 14 ك WPTL14DGSCM", "model": "WPTL14DGSCM", "cat": "غسالات", "qty": 2, "erp": 15599, "after": 16666}, {"n": 19, "sku": "SAL1562", "name": "فرن كهربائي F25 اسود فريش 19008 25 لتر", "model": "F25", "cat": "افران", "qty": 2, "erp": 4445, "after": 4939}, {"n": 20, "sku": "SAL09126", "name": "سخان كهرباء اولمبيك الكتريك باكرة تحكم -هيرو 50 لتر 945105411", "model": "945105411", "cat": "سخانات", "qty": 32, "erp": 4000, "after": 4444}, {"n": 21, "sku": "SAL08459", "name": "بوتاجاز فريش غاز فيرونا ، عدد 5 شعلة ، ستانلس ستيل - 500013019", "model": "Verona 90×60", "cat": "بوتاجاز", "qty": 2, "erp": 16065, "after": 17163}, {"n": 22, "sku": "SAL08260", "name": "غساله فوق اتوماتيك فريش 6 ك فضي 500022310", "model": "500022310", "cat": "غسالات", "qty": 38, "erp": 7243, "after": 7738}, {"n": 23, "sku": "SAL08690", "name": "غساله فوق اتوماتيك وايت بوينت العبد 9 ك فضي WPTL9DBTEA", "model": "WPTL9DBTEA", "cat": "غسالات", "qty": 19, "erp": 9599, "after": 10255}, {"n": 24, "sku": "SAL4352", "name": "شفاط حائطي كاسيل 20 سم 35022 VF4020B", "model": "VF4020B", "cat": "شفاطات", "qty": 26, "erp": 1035, "after": 1150}, {"n": 25, "sku": "SAL2978", "name": "شاشه جرونكس 32 بوصه فرمليس 20200 - 32Gx", "model": "20200", "cat": "شاشات", "qty": 3, "erp": 5500, "after": 5876}, {"n": 26, "sku": "SAL08812", "name": "مروحة سقف تورنيدو العربي 56 بوصه TCF56WW", "model": "TCF56WW", "cat": "مراوح", "qty": 131, "erp": 2000, "after": 2222}, {"n": 27, "sku": "SAL4279", "name": "ثلاجه نوفروست يونيون اير 440 لتر باب زجاج شاشه ديجيتال انفرتر تاتش اسود URN-600LBG1A-DTHRI", "model": "URN-600LBG1A-DTHRI", "cat": "ثلاجات", "qty": 35, "erp": 20000, "after": 21368}, {"n": 28, "sku": "SAL08529", "name": "شاشه هايير 50 بوصه 4K معالج AIPQ تحكم صوتي من الريموت H50K85GUX", "model": "H50K85GUX", "cat": "شاشات", "qty": 12, "erp": 15000, "after": 16026}, {"n": 29, "sku": "SAL08713", "name": "مبرد هواء سوناي 65 لتر فلو مودرن ديجيتال 65DG", "model": "65DG", "cat": "مبردات صحراويه", "qty": 4, "erp": 4277, "after": 4752}, {"n": 30, "sku": "SAL09093", "name": "شاشه سامسونج 43 بوصه سمارت UA43F6000FU", "model": "UA43F6000FU", "cat": "شاشات", "qty": 16, "erp": 14500, "after": 15491}, {"n": 31, "sku": "SAL3614", "name": "شفاط حائطي سمارت 25 سم SV1026GE", "model": "SV1026GE", "cat": "شفاطات", "qty": 8, "erp": 950, "after": 1056}, {"n": 32, "sku": "SAL1257", "name": "كبه تورنيدو العربي 400 وات ابيض CH-400M", "model": "CH-400MR", "cat": "كبات", "qty": 7, "erp": 1100, "after": 1222}, {"n": 33, "sku": "SAL4671", "name": "بوتاجاز زانوسي 90 سم مروحه كول كاست امان كامل اصدار جديد 6579 ZCG91236XB", "model": "ZCG91236XB", "cat": "بوتاجاز", "qty": 6, "erp": 16790, "after": 17938}, {"n": 34, "sku": "SAL0314", "name": "شاشه ميراج 32 بوصه 32MRNF820", "model": "32MRNF820", "cat": "شاشات", "qty": 17, "erp": 5500, "after": 5876}, {"n": 35, "sku": "SAL09480", "name": "ثلاجة نوفروست يونيون اير، 2 باب، 370 لتر، ديجيتال، - اسود URN-440LBG1A-DTHRI", "model": "URN-440LBG1A-DTHRI", "cat": "ثلاجات", "qty": 24, "erp": 19908, "after": 21269}, {"n": 36, "sku": "SAL09204", "name": "مكنسه كهربائيه سامسونج 2000 وات ازرق SC20M2510WB", "model": "2510", "cat": "مكانس", "qty": 2, "erp": 5250, "after": 5609}, {"n": 37, "sku": "SAL0329", "name": "بوتاجاز تكنو جاز80 سم مايسترو ستانلس بالمروحه", "model": "مايسترو", "cat": "بوتاجاز", "qty": 6, "erp": 10214, "after": 10912}, {"n": 38, "sku": "SAL1419", "name": "مسطح كهربا كاسيل 1 عين EC1020", "model": "EC1020", "cat": "مسطحات كهربائيه", "qty": 8, "erp": 940, "after": 1044}, {"n": 39, "sku": "SAL1288", "name": "هاند بلندر تانك 600 وات CM-6003 فضي", "model": "CM-6003", "cat": "هاند بلندر", "qty": 4, "erp": 2350, "after": 2611}, {"n": 40, "sku": "SAL08280", "name": "بوتاجاز فريش 90سم هاي كاست ستانلس 500017079", "model": "Hi-Cast Digital", "cat": "بوتاجاز", "qty": 3, "erp": 14649, "after": 15651}, {"n": 41, "sku": "SAL2737", "name": "دفايه زيت هيلر 13 ريشه 2500 وات بمروحه 3مستويات للتدفئة وثرموستات وحساس للفصل لمساحة14م بيج MAV 2513 T", "model": "MAV 2513 T", "cat": "دفايات", "qty": 2, "erp": 9172, "after": 9799}, {"n": 42, "sku": "SAL4673", "name": "بوتاجاز زانوسي 90سم امان كامل ديجيتال كاست بالمروحه كول ماكس الاصدار الجديد 943006580 ZCG94396XB", "model": "ZCG94396XB", "cat": "بوتاجاز", "qty": 9, "erp": 17990, "after": 19220}, {"n": 43, "sku": "SAL08453", "name": "بوتاجاز فريش بروفيشنال 90 × 60 - 5 شعلة ديجيتال شوايه 500000095", "model": "Professional", "cat": "بوتاجاز", "qty": 2, "erp": 20450, "after": 21848}, {"n": 44, "sku": "SAL1222", "name": "ديب فريزر افقي باساب 335 لتر ستانلس CF335 PRO", "model": "CF335 PRO", "cat": "ديبات", "qty": 8, "erp": 12110, "after": 12938}, {"n": 45, "sku": "SAL2321", "name": "قلاية كيينود 5 لتر اسود HFP52.000BK", "model": "HFP52.000BK", "cat": "قلايات", "qty": 3, "erp": 5220, "after": 5577}, {"n": 46, "sku": "SAL08990", "name": "شفاط بوتاجاز بلت ان فريش كلاسيك اسود 60 سم 500022576", "model": "500022576", "cat": "بلت ان", "qty": 26, "erp": 4400, "after": 4889}, {"n": 47, "sku": "SAL1622", "name": "مروحة ستاند كاسيل 18 بوصه FAS2018", "model": "FAS2018", "cat": "مراوح", "qty": 31, "erp": 1675, "after": 1861}, {"n": 48, "sku": "SAL3169", "name": "ثلاجه نوفروست بيكو 420 لتر صافي 367 لتر انفرتر اسود RDNE420K02DXIPEGB 9250000026", "model": "RDNE420K02DXIPEGB", "cat": "ثلاجات", "qty": 10, "erp": 23889, "after": 25522}, {"n": 49, "sku": "SAL3597", "name": "ثلاجه دي فروست سيلتال 350 لتر صافي 320 لتر فضي 14001 SR350S", "model": "SR350S", "cat": "ثلاجات", "qty": 11, "erp": 13275, "after": 14183}, {"n": 50, "sku": "SAL08370", "name": "كبة فريش 2 لتر CH500W – 17589", "model": "500017589", "cat": "كبات", "qty": 12, "erp": 1142, "after": 1269}];
+var PLAT={amazon:'أمازون',noon:'نون',jumia:'جوميا',raneen:'رنين',raya:'راية',aman:'أمان',cairosales:'القاهرة سيلز'};
+var agentFeed=null, agentFilter='all';
+function e(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function f(n){return n==null||isNaN(n)?'—':Number(n).toLocaleString('ar-EG')}
+function stAr(s){return {'live':'لايف','index-only':'فهرس','not-found':'مش موجود','blocked':'محظور/تعذر','waiting':'لسه شغال'}[s]||s||'لسه شغال'}
+function merged(p){
+ var rep=(agentFeed&&agentFeed.agents||[]).find(function(x){return x.sku===p.sku})||{};
+ var out={};
+ Object.keys(PLAT).forEach(function(k){
+   var a=(rep.platforms||{})[k]||{};
+   var feed=(typeof PRICE_FEED!=='undefined'&&PRICE_FEED.data&&PRICE_FEED.data[p.sku]&&PRICE_FEED.data[p.sku][k])||null;
+   if(a.price)out[k]={price:a.price,seller:a.seller||'',url:a.url||'',status:a.status||'live',time:a.checked_at||rep.checked_at_cairo||'',note:a.note||'',src:'إيجنت'};
+   else if(feed&&feed.price)out[k]={price:feed.price,seller:feed.seller||'',url:feed.url||'',status:(feed.status&&feed.status.indexOf('فهرس')>-1)?'index-only':'live',time:feed.time||feed.datetime||((feed.date||'')+' '+((PRICE_FEED.updated||'').slice(11,16))),note:feed.status||'',src:'فيد مؤكد'};
+   else out[k]={price:null,seller:'',url:a.url||'',status:a.status||'waiting',time:a.checked_at||rep.checked_at_cairo||'',note:a.note||'',src:'إيجنت'};
+ });
+ var priced=Object.keys(out).filter(function(k){return out[k].price}).map(function(k){return [k,out[k]]}).sort(function(a,b){return a[1].price-b[1].price});
+ return {p:p,rep:rep,plats:out,priced:priced,low:priced[0]||null,gap:priced[0]?priced[0][1].price-p.after:null};
+}
+function allMerged(){return TOP50.map(merged)}
+function suggestions(list){
+ var out=[], byCat={}, blockedPlat={};
+ list.forEach(function(x){
+   byCat[x.p.cat]=byCat[x.p.cat]||{opp:0,danger:0,blocked:0,total:0,best:null};
+   var c=byCat[x.p.cat];c.total++;
+   if(x.gap>0){c.opp++;if(!c.best||x.gap>c.best.gap)c.best=x}
+   if(x.low&&x.low[1].price<x.p.erp)c.danger++;
+   Object.keys(x.plats).forEach(function(k){if(x.plats[k].status==='blocked'){blockedPlat[k]=(blockedPlat[k]||0)+1;c.blocked++}});
+ });
+ Object.keys(byCat).sort(function(a,b){return byCat[b].opp-byCat[a].opp}).forEach(function(cat){
+   var c=byCat[cat];
+   if(c.opp)out.push({pri:1,title:'ادفع '+cat+' في البيع',body:c.opp+' فرصة من '+c.total+' منتج في التصنيف. أقوى واحد: '+(c.best?c.best.p.model+' فرق '+f(c.best.gap)+' جنيه على '+PLAT[c.best.low[0]]:'')+'. اعمل بوست/واتساب للفرص دي الأول، وراجع المخزون قبل الإعلان.'});
+   if(c.danger)out.push({pri:2,title:'راجع أسعار '+cat,body:c.danger+' منتج أقل سعر سوقه تحت سعر ERP نفسه. دول محتاجين قرار سعر منك قبل أي دفع بيعي.'});
+ });
+ Object.keys(blockedPlat).sort(function(a,b){return blockedPlat[b]-blockedPlat[a]}).slice(0,3).forEach(function(k){
+   if(blockedPlat[k]>=3)out.push({pri:3,title:'منصة '+PLAT[k]+' بتحظر كتير',body:blockedPlat[k]+' خانة محظورة/متعذرة عند الإيجنتات. متعتبرهاش «مش موجود»؛ إعادة الفحص من التطبيق/المتصفح الداخلي أو لصق الرابط هو الحل.'});
+ });
+ var waiting=list.filter(function(x){return !x.rep.checked_at_cairo}).length;
+ if(waiting)out.push({pri:4,title:'تقارير لسه جاية',body:waiting+' إيجنت لسه ما سلّمش تقريره. القسم بيتحدث لوحده كل 30 ثانية من agents.json وprices.json.'});
+ return out.sort(function(a,b){return a.pri-b.pri});
+}
+function community(){
+ try{return JSON.parse(localStorage.getItem('zabtahaCommunitySuggestions')||'[]')}catch(e){return[]}
+}
+window.agentSetFilter=function(v){agentFilter=v;renderAgents()};
+window.agentAddSuggestion=function(){
+ var t=document.getElementById('agSugText').value.trim();if(!t)return alert('اكتب الاقتراح الأول');
+ var a=community();a.unshift({text:t,votes:0,time:new Date().toLocaleString('ar-EG',{timeZone:'Africa/Cairo'})});
+ localStorage.setItem('zabtahaCommunitySuggestions',JSON.stringify(a));renderAgents();
+};
+window.agentVote=function(i){var a=community();a[i].votes=(a[i].votes||0)+1;localStorage.setItem('zabtahaCommunitySuggestions',JSON.stringify(a));renderAgents()};
+window.agentShareSuggestions=function(){
+ var list=allMerged(),sug=suggestions(list);
+ var t='اقتراحات شغل ظبطها\n'+sug.map(function(s,i){return (i+1)+'. '+s.title+': '+s.body}).join('\n');
+ var mine=community();if(mine.length)t+='\n\nاقتراحات مجتمع الشغل:\n'+mine.map(function(s){return '- '+s.text+' ('+(s.votes||0)+' صوت)'}).join('\n');
+ if(navigator.clipboard)navigator.clipboard.writeText(t);alert('اتنسخت الاقتراحات، الصقها في واتساب الشغل');
+};
+window.agentExport=function(){
+ var rows=allMerged().map(function(x){var r={'#':x.p.n,'الكود':x.p.sku,'المنتج':x.p.name,'الموديل':x.p.model,'التصنيف':x.p.cat,'المخزون':x.p.qty,'ERP':x.p.erp,'بعد العمولة':x.p.after,'أقل منصة':x.low?PLAT[x.low[0]]:'','أقل سعر':x.low?x.low[1].price:'','الفرق':x.gap,'حالة الأقل':x.low?stAr(x.low[1].status):'','وقت الأقل':x.low?x.low[1].time:'','بائع الأقل':x.low?x.low[1].seller:'','رابط الأقل':x.low?x.low[1].url:'','آخر تقرير إيجنت':x.rep.checked_at_cairo||'لسه شغال'};
+  Object.keys(PLAT).forEach(function(k){r[PLAT[k]+' سعر']=x.plats[k].price||'';r[PLAT[k]+' حالة']=stAr(x.plats[k].status);r[PLAT[k]+' وقت']=x.plats[k].time||'';r[PLAT[k]+' بائع']=x.plats[k].seller||'';r[PLAT[k]+' رابط']=x.plats[k].url||''});return r});
+ if(typeof XLSX!=='undefined'){var wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows),'تقارير الإيجنتات');var sug=suggestions(allMerged()).map(function(s){return{'الأولوية':s.pri,'الاقتراح':s.title,'التفاصيل':s.body}});XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(sug),'اقتراحات الشغل');
+  var blob=new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+  if(typeof saveBlob==='function')saveBlob('تقارير-الإيجنتات-والفرص.xlsx',blob);else{var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='agents.xlsx';a.click()}}
+ else alert('Excel مش جاهز في النسخة دي');
+};
+window.renderAgents=function(){
+ var box=document.getElementById('agentsBody');if(!box)return;
+ var list=allMerged();
+ var reports=list.filter(function(x){return x.rep.checked_at_cairo}).length;
+ var live=list.reduce(function(s,x){return s+Object.values(x.plats).filter(function(v){return v.price&&v.status==='live'}).length},0);
+ var idx=list.reduce(function(s,x){return s+Object.values(x.plats).filter(function(v){return v.price&&v.status==='index-only'}).length},0);
+ var opp=list.filter(function(x){return x.gap>0}).sort(function(a,b){return b.gap-a.gap});
+ var danger=list.filter(function(x){return x.low&&x.low[1].price<x.p.erp});
+ var blocked=list.reduce(function(s,x){return s+Object.values(x.plats).filter(function(v){return v.status==='blocked'}).length},0);
+ var q=(document.getElementById('agSearch')||{}).value||'';
+ var shown=list.filter(function(x){
+   if(q&&!(x.p.sku+' '+x.p.name+' '+x.p.model+' '+x.p.cat).toLowerCase().includes(q.toLowerCase()))return false;
+   if(agentFilter==='opp')return x.gap>0;
+   if(agentFilter==='danger')return x.low&&x.low[1].price<x.p.erp;
+   if(agentFilter==='blocked')return Object.values(x.plats).some(function(v){return v.status==='blocked'});
+   if(agentFilter==='waiting')return !x.rep.checked_at_cairo;
+   return true;
+ });
+ if(agentFilter==='opp')shown.sort(function(a,b){return b.gap-a.gap});
+ var sug=suggestions(list), mine=community();
+ var cats={};list.forEach(function(x){cats[x.p.cat]=(cats[x.p.cat]||[]).concat(x)});
+ var html='';
+ html+='<div class="ag-kpis">'
+  +'<button class="ag-kpi" onclick="agentSetFilter(\'all\')"><span>إيجنتات</span><b>50</b><small>تقارير وصلت '+reports+'/50</small></button>'
+  +'<button class="ag-kpi" onclick="agentSetFilter(\'opp\')"><span>فرص بيع</span><b>'+opp.length+'</b><small>أقل منصة أعلى من ERP+عمولة</small></button>'
+  +'<button class="ag-kpi" onclick="agentSetFilter(\'danger\')"><span>خطر سعر</span><b>'+danger.length+'</b><small>السوق تحت ERP</small></button>'
+  +'<button class="ag-kpi" onclick="agentSetFilter(\'blocked\')"><span>خانات محظورة</span><b>'+blocked+'</b><small>لايف '+live+' • فهرس '+idx+'</small></button></div>';
+ html+='<p class="small mut">آخر تحديث تقارير: '+e(agentFeed?agentFeed.updated:'من الفيد المؤكد')+' بتوقيت القاهرة • القسم بيتفحص كل 30 ثانية • «فهرس» مش سعر لايف مؤكد، و«محظور» مش معناها مش موجود.</p>';
+ html+='<h3>💡 اقتراحات الشغل من الإيجنتات</h3>'+(sug.length?sug.map(function(s){return '<div class="ag-card"><b>'+e(s.title)+'</b><p>'+e(s.body)+'</p></div>'}).join(''):'<p class="mut">لسه مفيش اقتراحات.</p>');
+ html+='<h3>🤝 مجتمع الشغل — اقتراحاتكم</h3><div class="ag-card"><input id="agSugText" placeholder="اكتب اقتراح شغل: منتج ندفعه، سعر نراجعه، فكرة بيع..."><div class="ag-tools"><button class="gold" onclick="agentAddSuggestion()">ضيف اقتراح</button><button onclick="agentShareSuggestions()">انسخ للمشاركة في واتساب</button><button onclick="agentExport()">نزّل Excel التقارير والفرص</button></div>'
+  +(mine.length?mine.map(function(s,i){return '<div class="row"><b>'+e(s.text)+'</b><br><small class="mut">'+e(s.time)+' • '+(s.votes||0)+' صوت</small> <button onclick="agentVote('+i+')">👍 صوّت</button></div>'}).join(''):'<p class="mut small">لسه مفيش اقتراحات من الفريق. أول اقتراح منك هنا.</p>')+'</div>';
+ html+='<h3>🏆 أقوى الفرص دلوقتي</h3>'+(opp.length?opp.slice(0,10).map(function(x){return '<div class="ag-card ag-opp"><b>#'+x.p.n+' '+e(x.p.model)+'</b> — '+e(x.p.name)+'<br>ERP+عمولة '+f(x.p.after)+' • أقل سعر '+f(x.low[1].price)+' على '+PLAT[x.low[0]]+' ('+stAr(x.low[1].status)+') • <b>فرق '+f(x.gap)+' جنيه</b> • مخزون '+f(x.p.qty)+(x.low[1].seller?'<br>البائع: '+e(x.low[1].seller):'')+(x.low[1].time?'<br><small>🕐 اتاخد: '+e(x.low[1].time)+'</small>':'')+(x.low[1].url?'<br><a href="'+e(x.low[1].url)+'" target="_blank" rel="noopener">افتح العرض</a>':'')+'</div>'}).join(''):'<p class="mut">لسه مفيش فرصة مؤكدة من الأسعار اللي وصلت.</p>');
+ html+='<h3>🧑‍🤝‍🧑 تواصل الإيجنتات حسب التصنيف</h3>';
+ Object.keys(cats).sort().forEach(function(cat){
+   var arr=cats[cat],o=arr.filter(function(x){return x.gap>0}).length,d=arr.filter(function(x){return x.low&&x.low[1].price<x.p.erp}).length,b=arr.reduce(function(s,x){return s+Object.values(x.plats).filter(function(v){return v.status==='blocked'}).length},0);
+   html+='<div class="ag-card"><b>'+e(cat)+'</b> — '+arr.length+' إيجنت • فرص '+o+' • خطر '+d+' • خانات محظورة '+b+'<br><small class="mut">الإيجنتات بتشارك هنا: أنهي منصة بتحظر، وأنهي منتج فرصة، وأنهي سعر خطر، عشان التصنيف كله يتحرك مرة واحدة.</small></div>';
+ });
+ html+='<h3>📋 تقارير الإيجنتات ('+shown.length+')</h3>';
+ html+=shown.map(function(x){
+   var cls=x.gap>0?'ag-opp':(x.low&&x.low[1].price<x.p.erp?'ag-danger':'');
+   return '<div class="ag-card '+cls+'"><b>إيجنت #'+x.p.n+' — '+e(x.p.sku)+' — '+e(x.p.model)+'</b><br>'+e(x.p.name)+'<br><small>'+e(x.p.cat)+' • مخزون '+f(x.p.qty)+' • ERP '+f(x.p.erp)+' • بعد العمولة '+f(x.p.after)+' • تقرير: '+e(x.rep.checked_at_cairo||'لسه شغال')+'</small>'
+   +(x.low?'<br><b>الأقل: '+f(x.low[1].price)+' على '+PLAT[x.low[0]]+' ('+stAr(x.low[1].status)+'، '+e(x.low[1].src)+')</b> • فرق عن بعد العمولة '+f(x.gap)+(x.low[1].seller?' • '+e(x.low[1].seller):'')+(x.low[1].time?' • 🕐 '+e(x.low[1].time):'')+(x.low[1].url?' • <a href="'+e(x.low[1].url)+'" target="_blank" rel="noopener">العرض</a>':''):'<br><span class="mut">لسه مفيش سعر واصل للمنتج ده.</span>')
+   +'<div>'+Object.keys(PLAT).map(function(k){var v=x.plats[k];return '<span class="ag-chip">'+PLAT[k]+': '+(v.price?f(v.price):stAr(v.status))+(v.time?' • '+e(v.time):'')+'</span>'}).join('')+'</div></div>';
+ }).join('')||'<p class="mut">مفيش تقارير مطابقة للفلتر.</p>';
+ box.innerHTML=html;
+};
+function loadAgents(){
+ fetch('agents.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(d){if(d)agentFeed=d;renderAgents()}).catch(function(){renderAgents()});
+}
+var main=document.querySelector('main');
+var sec=document.createElement('section');sec.id='tab-agents';sec.className='tab';
+sec.innerHTML='<div class="card"><h2>الإيجنتات والفرص 🤖</h2><p class="mut">50 إيجنت، كل واحد مسؤول عن منتج، بيجيب سعره من 7 منصات وبيشارك تقريره مع باقي التصنيف. الفرصة = أقل سعر سوق أعلى من ERP+العمولة.</p>'
+ +'<input id="agSearch" placeholder="ابحث بكود / موديل / اسم / تصنيف" oninput="renderAgents()">'
+ +'<div class="ag-tools"><button onclick="agentSetFilter(\'all\')">الكل</button><button onclick="agentSetFilter(\'opp\')">الفرص</button><button onclick="agentSetFilter(\'danger\')">خطر سعر</button><button onclick="agentSetFilter(\'blocked\')">محظور</button><button onclick="agentSetFilter(\'waiting\')">لسه شغال</button></div>'
+ +'<div id="agentsBody"><p class="mut">بيحمّل تقارير الإيجنتات...</p></div></div>';
+main.appendChild(sec);
+var nav=document.querySelector('nav');var b=document.createElement('button');b.textContent='الإيجنتات';
+b.onclick=function(){showTab('agents',b);renderAgents()};
+var repBtn=[].slice.call(nav.children).find(function(x){return x.textContent.trim()==='تقارير'});
+if(repBtn)nav.insertBefore(b,repBtn);else nav.appendChild(b);
+loadAgents();setInterval(loadAgents,30000);
+})();
+</script>
+<!-- AGENTS-SECTION-END -->
 </body></html>
