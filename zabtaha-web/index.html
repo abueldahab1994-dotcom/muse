@@ -1533,9 +1533,9 @@ function agentChatHtml(list,reports,localObs){
    if(agentChatFilter==='opp')return x.gap>0;
    if(agentChatFilter==='danger')return x.low&&x.low[1].price<x.p.erp;
    return true;
- }).slice().sort(function(a,b){return String(b.rep.checked_at_cairo||'9999').localeCompare(String(a.rep.checked_at_cairo||'9999'))});
+ }).slice().sort(function(a,b){return ((b.p.qty||0)-(a.p.qty||0))||((b.gap||0)-(a.gap||0))||String(b.rep.checked_at_cairo||'').localeCompare(String(a.rep.checked_at_cairo||''))});
  var shownMsgs=msgs.slice(0,agentChatLimit);
- var html='<h3>💬 شات الإيجنتات — مين شغال ومين لا</h3>';
+ var html='<h3>💬 شات الإيجنتات — الكميات الكبيرة الأول 📦</h3><p class="small mut">الترتيب: أكبر مخزون الأول عشان نخلّص منه كله، وبعده أكبر فرصة سعر.</p>';
  html+='<div class="ag-status">'
   +'<button onclick="agentChatSetFilter(\'working\')"><span>🟡 شغال دلوقتي</span><b>'+working.length+'</b><small>لسه ما سلّمش تقريره</small></button>'
   +'<button onclick="agentChatSetFilter(\'done\')"><span>🟢 خلص وسلّم</span><b>'+done.length+'</b><small>مش شغال — مستني مهمة جديدة</small></button>'
@@ -1549,7 +1549,7 @@ function agentChatHtml(list,reports,localObs){
  html+='<div class="ag-chat">';
  html+='<div class="ag-msg sys"><b>نتاشا 📌</b> <span class="ag-pill done">'+reports+'/'+list.length+' سلّموا</span><br>'
   +(working.length?('لسه شغال '+working.length+' إيجنت وما سلّموش تقاريرهم.'):'مفيش إيجنت شغال دلوقتي — الكل خلص وسلّم تقريره ومستني مهمة جديدة.')
-  +(blockedAgents.length?(' وفيه '+blockedAgents.length+' إيجنت خلصوا بس عندهم خانات محظورة محتاجة إعادة فحص.'):'')
+  +(blockedAgents.length?(' وفيه '+blockedAgents.length+' إيجنت خلصوا بس عندهم خانات محظورة محتاجة إعادة فحص.'):'')+(function(){var tq=list.slice().sort(function(a,b){return (b.p.qty||0)-(a.p.qty||0)})[0];return tq?('<br>📦 تركيزنا دلوقتي على الكميات الكبيرة عشان نخلّص منها كلها — أكبر مخزون: '+e(tq.p.model)+' ('+e(tq.p.sku)+') عندنا منه '+f(tq.p.qty)+' قطعة، وهو أول الشات تحت.'):''})()
   +'<br><small class="mut">آخر تحديث: '+e(agentFeed?agentFeed.updated:'—')+' بتوقيت القاهرة • الأحدث فوق</small></div>';
  html+=myChat().map(function(m){return '<div class="ag-msg me"><b>عماد ← '+e(m.target)+'</b><br>'+e(m.text)+'<br><small class="mut">'+e(m.time)+'</small></div>'}).join('');
  html+=shownMsgs.map(function(x){
@@ -1786,13 +1786,13 @@ function agentFor(plat,idx,agentN){
  if(fa&&price){if(fa.after&&price>fa.after)opp='فرصة: سعر السوق أعلى من ERP+العمولة بـ'+f(price-fa.after)+' جنيه';
   else if(fa.erp&&price<fa.erp)opp='خطر سعر: سعر السوق تحت ERP بـ'+f(fa.erp-price)+' جنيه';}
  return{id:plat.code+'-'+String(agentN).padStart(4,'0'),n:agentN,prodIdx:idx,plat:plat,sku:sku,name:p[1],model:p[2],cat:p[3],brand:p[4],
-  group:((agentN-1)%10)+1,status:status,label:label,summary:summary,last:last,price:price,seller:seller,url:url,opp:opp,
+  group:Math.min(10,Math.ceil(agentN/15)),status:status,label:label,summary:summary,last:last,price:price,seller:seller,url:url,opp:opp,
   erp:fa?fa.erp:null,after:fa?fa.after:null,qty:fa?fa.qty:null};
 }
-function platformAgents(plat){return assigned[plat.key].map(function(idx,i){return agentFor(plat,idx,i+1)})}
+function platformAgents(plat){var arr=assigned[plat.key].map(function(idx){return agentFor(plat,idx,1)});arr.sort(function(a,b){return ((b.qty||0)-(a.qty||0))||(((b.price&&b.after)?b.price-b.after:0)-((a.price&&a.after)?a.price-a.after:0))});arr.forEach(function(a,i){a.n=i+1;a.id=plat.code+'-'+String(i+1).padStart(4,'0');a.group=Math.min(10,Math.ceil((i+1)/15))});return arr}
 function rollup(agents){
- var r={total:agents.length,priced:0,blocked:0,notfound:0,waiting:0,opp:0,danger:0,bestOpp:null};
- agents.forEach(function(a){r[a.status]++;if(a.opp&&a.opp.indexOf('فرصة')===0){r.opp++;if(!r.bestOpp||a.price-a.after>r.bestOpp.price-r.bestOpp.after)r.bestOpp=a}
+ var r={total:agents.length,priced:0,blocked:0,notfound:0,waiting:0,opp:0,danger:0,bestOpp:null,topQty:null};
+ agents.forEach(function(a){r[a.status]++;if(a.qty&&(!r.topQty||a.qty>r.topQty.qty))r.topQty=a;if(a.opp&&a.opp.indexOf('فرصة')===0){r.opp++;if(!r.bestOpp||(a.qty||0)>(r.bestOpp.qty||0)||((a.qty||0)===(r.bestOpp.qty||0)&&a.price-a.after>r.bestOpp.price-r.bestOpp.after))r.bestOpp=a}
   if(a.opp&&a.opp.indexOf('خطر')===0)r.danger++;});
  return r;
 }
@@ -1810,10 +1810,10 @@ function filtered(agents){
 }
 function feedPosts(rolls){
  var upd=feed?feed.updated:priceUpdated;
- var posts=[{who:'نتاشا — المدير العام',text:'تقرير مجمع: أنا المدير العام، تحتي 7 مديرين منصات، و1000 إيجنت منتج متقسمين عليهم (143 في كل منصة و142 في القاهرة سيلز)، وكل إيجنت بيشتغل على منصة واحدة بس. الشغل بنظام دورات: 10 مجموعات في كل منصة، ومجموعة واحدة بتشتغل في الدورة — مش 1000 فحص في نفس اللحظة. الأرقام اللي تحت من آخر بيانات وصلت ('+upd+').'}];
+ var posts=[{who:'نتاشا — المدير العام',text:'تقرير مجمع: أنا المدير العام، تحتي 7 مديرين منصات، و1000 إيجنت منتج متقسمين عليهم (143 في كل منصة و142 في القاهرة سيلز)، وكل إيجنت بيشتغل على منصة واحدة بس. الشغل بنظام دورات: 10 مجموعات في كل منصة، ومجموعة واحدة بتشتغل في الدورة — مش 1000 فحص في نفس اللحظة. والأولوية للمنتجات اللي كميتها كبيرة عشان نخلّص منها كلها: أكبر مخزون في أول الدورات وأول التقارير. الأرقام اللي تحت من آخر بيانات وصلت ('+upd+').'}];
  PLATFORMS.forEach(function(plat,i){var r=rolls[i];
   var t='فريقي '+plat.quota+' إيجنت على '+plat.ar+' بس: فيه سعر عند '+f(r.priced)+'، مش موجود '+f(r.notfound)+'، محظور/تعذر '+f(r.blocked)+'، ومستني أول تشغيل '+f(r.waiting)+'.';
-  if(r.bestOpp)t+=' أقوى فرصة عندي: '+r.bestOpp.model+' ('+r.bestOpp.sku+') بسعر '+f(r.bestOpp.price)+' جنيه، أعلى من ERP+العمولة بـ'+f(r.bestOpp.price-r.bestOpp.after)+' جنيه.';
+  if(r.topQty)t+=' أولوية فريقي الكميات الكبيرة عشان نخلّص منها كلها — أكبر مخزون عندي: '+r.topQty.model+' ('+r.topQty.sku+') عندنا منه '+f(r.topQty.qty)+' قطعة'+(r.topQty.price?' وسعره على '+plat.ar+' '+f(r.topQty.price)+' جنيه':' ولسه ما اتسجلش سعر له')+'.';if(r.bestOpp)t+=' أقوى فرصة عندي: '+r.bestOpp.model+' ('+r.bestOpp.sku+') بسعر '+f(r.bestOpp.price)+' جنيه، أعلى من ERP+العمولة بـ'+f(r.bestOpp.price-r.bestOpp.after)+' جنيه.';
   if(r.danger)t+=' وعندي '+f(r.danger)+' خطر سعر محتاج قرار.';
   posts.push({who:'مدير '+plat.ar,text:t});});
  return posts;
@@ -1831,7 +1831,7 @@ function render(){
  var html='<div class="card" id="agHier" data-managers="7" data-total-agents="1000">'
   +'<h2>هيكل الإيجنتات 🤖</h2>'
   +'<div class="agh-tree"><b>نتاشا — المدير العام</b><br>⬇ تحتها <b>7 مديرين منصات</b>: أمازون، جوميا، نون، أمان، رنين، راية، القاهرة سيلز<br>⬇ تحتهم <b>1000 إيجنت منتج</b> متقسمين على المنصات السبعة (143 في كل منصة و142 في القاهرة سيلز)، وكل إيجنت بيشتغل على منصة واحدة بس</div>'
-  +'<p class="mut">كل إيجنت ماسك منتج واحد على منصة واحدة بس. الشغل بنظام دورات: فريق كل منصة متقسم 10 مجموعات دورة، ومجموعة واحدة بتشتغل في الدورة والباقي مستني دوره — مش 1000 فحص لايف في نفس اللحظة. الأسعار والتقارير اللي تحت من آخر بيانات حقيقية وصلت'+(feed?' ('+e(feed.updated)+')':'')+'، واللي لسه ما اشتغلش مكتوب عليه «مستني أول تشغيل» من غير أي سعر مخترع.</p>'
+  +'<p class="mut">كل إيجنت ماسك منتج واحد على منصة واحدة بس. الشغل بنظام دورات: فريق كل منصة متقسم 10 مجموعات دورة، ومجموعة واحدة بتشتغل في الدورة والباقي مستني دوره — مش 1000 فحص لايف في نفس اللحظة. الأولوية للكميات الكبيرة عشان نخلّص منها كلها — الفرق مرتبة بأكبر مخزون الأول ومجموعة الدورة الأولى هي الأكبر كمية. الأسعار والتقارير اللي تحت من آخر بيانات حقيقية وصلت'+(feed?' ('+e(feed.updated)+')':'')+'، واللي لسه ما اشتغلش مكتوب عليه «مستني أول تشغيل» من غير أي سعر مخترع.</p>'
   +'<div class="agh-kpis">'
   +'<div class="agh-kpi"><span>مديرين منصات</span><b>7</b><small>تحت نتاشا</small></div>'
   +'<div class="agh-kpi"><span>إيجنتات منتجات</span><b>'+f(tot.total)+'</b><small>متقسمين على 7 منصات</small></div>'
@@ -2022,7 +2022,7 @@ function install(){
   if(!document.getElementById('agChatBanner')){
     var banner=document.createElement('button');
     banner.id='agChatBanner';banner.type='button';
-    banner.innerHTML='<span class="agc-ico">💬</span><span><b>شات الإيجنتات</b><small>تقارير الـ7 مديرين والـ1000 إيجنت، الفرص، ورسايلك ليهم — دوس هنا توصل على طول</small></span><span class="agc-go">افتح الشات</span>';
+    banner.innerHTML='<span class="agc-ico">💬</span><span><b>شات الإيجنتات</b><small>الكميات الكبيرة الأول عشان نخلّص منها كلها — تقارير الـ7 مديرين والـ1000 إيجنت ورسايلك ليهم</small></span><span class="agc-go">افتح الشات</span>';
     banner.onclick=function(){window.openAgentsChat();};
     sec.insertBefore(banner,sec.firstChild);
   }
