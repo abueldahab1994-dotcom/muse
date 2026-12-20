@@ -166,7 +166,7 @@ main{padding:10px 8px 150px}.card{padding:10px}
  <label>أقل ربح %</label><input id="minProfit" type="number" value="0"><label>أقصى خصم %</label><input id="maxDiscount" type="number" value="40">
  <label>تنبيه مخزون عند</label><input id="stockAlert" type="number" value="2">
  <label>قواعد براند/قسم (سطر: Beko=7 أو ثلاجات=6.4)</label><textarea id="overrides" rows="4"></textarea>
- <button onclick="saveSettings()">احفظ القواعد</button><p class="small mut">Jumia: Variation يفضل «...» دايمًا. السعر = الأساس ÷ (1 - العمولة).</p></div></section>
+ <button onclick="saveSettings()">احفظ القواعد</button><label>مصاريف الشحن (ثابتة على كل المنصات)</label><input id="shipFixed" type="number" value="200" disabled><p class="small mut">الشحن ثابت 200 جنيه على كل المنصات (أمازون، جوميا، نون، أمان، رنين، راية، القاهرة سيلز) — مفيش زيادات شحن مختلفة لكل منصة. السعر المقترح = (الأساس + 200 شحن) ÷ (1 - العمولة). Jumia: Variation يفضل «...» دايمًا.</p></div></section>
 <section id="tab-reports" class="tab"><div class="card"><h2>التقارير والتنبيهات</h2><div id="report"></div>
  <button onclick="notifyAlerts()">ابعت تنبيهات</button><button class="alt" onclick="backup()">نسخة احتياطية</button>
  <label>استعادة نسخة</label><input type="file" id="restoreFile" accept=".json"><button onclick="restore()">استعادة</button>
@@ -229,7 +229,7 @@ function audit(){let seen={},models={};rows.forEach(r=>{seen[r.sku]=(seen[r.sku]
  rows.forEach(r=>{let f=[];if(!r.sku)f.push('من غير SKU');if(seen[r.sku]>1)f.push('SKU مكرر');if(r.model&&models[r.model]>1)f.push('موديل مكرر/كمية ممكن تتكرر');if(!r.model&&!r.preload)f.push('الموديل مش واضح');
  if(r.price<=1)f.push('سعر صفر/جنيه');if(!r.preload&&!r.barcode)f.push('من غير باركود');if(!r.preload&&!r.weight)f.push('من غير وزن');if(!r.preload&&!r.image)f.push('من غير صورة');
  if(/وحدة داخلية|وحدة خارجية|indoor unit|outdoor unit/i.test(r.name))f.push('تكييف وحدة منفصلة — مش جهاز كامل');
- let c=commission(r),base=r.buy||r.oldPrice||r.price;r.newPrice=base?Math.round(base/(1-c/100)):0;r.comm=c;
+ let c=commission(r),base=r.buy||r.oldPrice||r.price;r.newPrice=base?Math.round((base+200)/(1-c/100)):0;r.comm=c;
  if(r.oldPrice&&Math.abs(r.newPrice-r.oldPrice)/r.oldPrice*100>settings().maxDiscount)f.push('تغيير سعر كبير '+Math.round(Math.abs(r.newPrice-r.oldPrice)/r.oldPrice*100)+'%');
  if(r.market&&r.newPrice>r.market)f.push('أغلى من السوق');if(r.buy&&r.newPrice*(1-c/100)<r.buy*(1+settings().minProfit/100))f.push('الربح أقل من الحد');
  r.flags=f;r.profit=r.buy?Math.round(r.newPrice*(1-c/100)-r.buy):0;
@@ -965,7 +965,7 @@ function aiLocalAnswer(q,r){let ctx=aiProductContext(r);
  if(!r)return 'المساعد المحلي شغال دايمًا من غير حدود: اكتب الموديل أو SKU في الخانة اللي فوق واسألني، وأنا أطلع سعر ERP والمخزون وأسعار المنصات المحفوظة وأقل سعر. '+aiHelp();
  let model=modelOf(r)||r.sku,prices=PLATFORMS.map(p=>[p[1],radarCache[model+'|'+p[0]]]).filter(x=>x[1]&&x[1].price).sort((a,b)=>a[1].price-b[1].price);
  let comm=/ثلاجة|غسالة|بوتاجاز|تكييف|شاشة|تلفزيون|ديب|فريزر|بلت|built/i.test(r.name+' '+(r.cat||''))?0.064:0.10;
- let after=Math.round(r.price/(1-comm));
+ let after=Math.round((r.price+200)/(1-comm));
  return ctx+'\nسعر ERP بعد عمولة '+(comm*100)+'% = '+fmt(after)+' جنيه.'+(prices.length?'\nأقل سعر محفوظ: '+fmt(prices[0][1].price)+' على '+prices[0][0]+'، الفرق عن سعر ما بعد العمولة '+fmt(prices[0][1].price-after)+' جنيه.':'\nلسه مفيش سعر منصة محفوظ للمنتج ده؛ دوس تحديث المفضلة أو افتح بحث المنصات.')+'\nدي قراءة محلية من بيانات الموقع، مش تغيير سعر؛ القرار ليك.'}
 async function aiPollinations(prompt){let ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),45000);
  try{let res=await fetch('https://text.pollinations.ai/'+encodeURIComponent(prompt)+'?model=openai-fast',{signal:ctl.signal,cache:'no-store'});
@@ -1139,7 +1139,7 @@ document.addEventListener('DOMContentLoaded',()=>{let d=document.getElementById(
    const model=modelOf(r)||r.sku, prices=PLATFORMS.map(p=>[p[1],radarCache[model+'|'+p[0]]]).filter(x=>x[1]&&x[1].price).sort((a,b)=>a[1].price-b[1].price);
    if(!prices.length)return;
    const comm=/ثلاجة|غسالة|بوتاجاز|تكييف|شاشة|تلفزيون|ديب|فريزر|بلت|built/i.test(r.name+' '+(r.cat||''))?0.064:0.10;
-   const after=Math.round(r.price/(1-comm)), gap=prices[0][1].price-after;
+   const after=Math.round((r.price+200)/(1-comm)), gap=prices[0][1].price-after;
    scored.push({r,model,low:prices[0],after,gap,score:gap*Math.min(+r.qty,20)})});
   scored.sort((a,b)=>b.score-a.score);
   const top=scored.slice(0,10);
@@ -1157,7 +1157,7 @@ document.addEventListener('DOMContentLoaded',()=>{let d=document.getElementById(
   const r=aiFindProduct(q); if(!r){out.textContent='اكتب الموديل أو SKU فوق الأول.';return}
   const model=modelOf(r)||r.sku, prices=PLATFORMS.map(p=>[p[1],radarCache[model+'|'+p[0]]]).filter(x=>x[1]&&x[1].price).sort((a,b)=>a[1].price-b[1].price);
   const comm=/ثلاجة|غسالة|بوتاجاز|تكييف|شاشة|تلفزيون|ديب|فريزر|بلت|built/i.test(r.name+' '+(r.cat||''))?0.064:0.10;
-  const floor=Math.round(r.price/(1-comm));
+  const floor=Math.round((r.price+200)/(1-comm));
   out.textContent=r.name+' | '+model+'\nERP '+fmt(r.price)+' | مخزون '+r.qty+' | عمولة '+(comm*100)+'%\nأقل سعر آمن بعد العمولة: '+fmt(floor)+
    (prices.length?'\nأقل منصة: '+fmt(prices[0][1].price)+' على '+prices[0][0]+'\nمقترح للمراجعة: '+fmt(Math.max(floor,Math.min(prices[0][1].price-1,floor+Math.max(50,Math.round(floor*0.01)))))+' جنيه — ده اقتراح بس، ما اتغيرش أي سعر.':'\nلسه مفيش سعر منصة مؤكد، فالمقترح الحالي هو الحد الآمن بعد العمولة بس.');
  };
@@ -1915,4 +1915,142 @@ Promise.all([
 })();
 </script>
 <!-- AGENTS-HIERARCHY-END -->
+<!-- AGENTS-CHAT-START -->
+<style>
+#agChatBanner,#agChatBanner *{box-sizing:border-box}
+#agChatBanner{display:flex;align-items:center;gap:10px;width:100%;text-align:right;background:var(--gr,#0b6b4f);color:#fff;border:0;border-radius:16px;padding:14px 16px;margin:0 0 12px;cursor:pointer;font:inherit;box-shadow:0 4px 14px rgba(11,107,79,.28)}
+#agChatBanner b{font-size:1.12rem;display:block}
+#agChatBanner small{opacity:.92;display:block;margin-top:2px}
+#agChatBanner .agc-ico{font-size:1.7rem;line-height:1}
+#agChatBanner .agc-go{margin-inline-start:auto;background:#fff;color:var(--gr,#0b6b4f);font-weight:800;border-radius:999px;padding:7px 14px;white-space:nowrap}
+#tab-agents .ag-chat-tools{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+#tab-agents .ag-chat-tools button{flex:1 1 auto;min-width:74px;padding:8px 6px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:inherit;cursor:pointer;font:inherit;font-size:.9rem}
+#tab-agents .ag-chat-tools button.on{background:var(--gr,#0b6b4f);color:#fff;border-color:var(--gr,#0b6b4f);font-weight:800}
+#tab-agents .ag-chat-search{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:inherit;font:inherit;margin:4px 0 8px}
+#tab-agents .ag-msg.ag-new{outline:2px solid var(--gold,#c9a86a);outline-offset:1px}
+#tab-agents .ag-new-badge{display:inline-block;background:var(--gold,#c9a86a);color:#231a05;border-radius:999px;padding:1px 8px;font-size:.78rem;font-weight:800;margin-inline-start:6px}
+@keyframes agChatFlash{0%{box-shadow:0 0 0 0 rgba(201,168,106,.0)}30%{box-shadow:0 0 0 4px rgba(201,168,106,.75)}100%{box-shadow:0 0 0 0 rgba(201,168,106,0)}}
+#tab-agents .ag-chat.ag-flash{animation:agChatFlash 1.6s ease 2}
+</style>
+<script>
+(function(){
+if(document.getElementById('agChatBanner'))return;
+var PLATS=['الكل','أمازون','جوميا','نون','أمان','رنين','راية','القاهرة سيلز'];
+var platFilter='الكل', chatQuery='';
+function chatHead(){
+  var hs=document.querySelectorAll('#tab-agents h3'),found=null;
+  for(var i=0;i<hs.length;i++){if(hs[i].textContent.indexOf('شات الإيجنتات')>-1){if(hs[i].parentNode.id!=='agChatDock')return hs[i];found=hs[i];}}
+  return found;
+}
+function seenSet(){try{return JSON.parse(localStorage.getItem('zabtahaAgentChatSeen')||'[]')}catch(e){return[]}}
+function markSeen(){
+  var ids=[];document.querySelectorAll('#tab-agents .ag-chat .ag-msg[data-agent]').forEach(function(m){ids.push(m.getAttribute('data-agent')+'|'+(m.textContent.match(/آخر نشاط\/تقرير: ([^<]*)/)||[])[1])});
+  try{localStorage.setItem('zabtahaAgentChatSeen',JSON.stringify(ids.slice(0,400)))}catch(e){}
+}
+function applyChatFilter(){
+  var box=document.querySelector('#tab-agents .ag-chat');if(!box)return;
+  var seen=seenSet(), firstVisit=!localStorage.getItem('zabtahaAgentChatSeen');
+  box.querySelectorAll('.ag-msg').forEach(function(m){
+    var keep=true, txt=m.textContent||'';
+    if(!m.classList.contains('sys')&&!m.classList.contains('me')){
+      if(platFilter!=='الكل'){var lm=txt.match(/الأقل [^ج]+جنيه على ([^\(]+)\(/);var lowPlat=lm?lm[1].trim():'';if(lowPlat.indexOf(platFilter)!==0)keep=false;}
+      if(chatQuery&&txt.toLowerCase().indexOf(chatQuery)===-1)keep=false;
+      var key=m.getAttribute('data-agent')+'|'+((txt.match(/آخر نشاط\/تقرير: ([^\n]*)/)||[])[1]||'');
+      var isNew=!firstVisit&&seen.indexOf(key)===-1;
+      m.classList.toggle('ag-new',!!isNew);
+      var badge=m.querySelector('.ag-new-badge');
+      if(isNew&&!badge){var s=document.createElement('span');s.className='ag-new-badge';s.textContent='جديد';var b=m.querySelector('b');if(b)b.appendChild(s);}
+      if(!isNew&&badge)badge.remove();
+    }
+    m.style.display=keep?'':'none';
+  });
+  var tools=document.getElementById('agChatTools');
+  if(tools)tools.querySelectorAll('button').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-plat')===platFilter)});
+}
+function dockChat(head){
+  var sec=document.getElementById('tab-agents');if(!sec||!head)return;
+  var dock=document.getElementById('agChatDock');
+  if(!dock){
+    dock=document.createElement('div');dock.id='agChatDock';dock.className='card';
+    var banner=document.getElementById('agChatBanner');
+    if(banner&&banner.nextSibling)sec.insertBefore(dock,banner.nextSibling);else sec.insertBefore(dock,sec.firstChild);
+  }
+  if(head.parentNode===dock)return;
+  var chatBox=head.parentNode.querySelector('.ag-chat');
+  var st=chatBox?chatBox.scrollTop:0;
+  dock.innerHTML='';
+  var nodes=[],n=head;
+  while(n){nodes.push(n);if(n.classList&&n.classList.contains('ag-chat-form'))break;n=n.nextSibling;}
+  nodes.forEach(function(x){dock.appendChild(x);});
+  var nb=dock.querySelector('.ag-chat');if(nb&&st)nb.scrollTop=st;
+}
+function ensureTools(){
+  var head=chatHead();if(!head)return false;
+  head.id='agChatTitle';
+  dockChat(head);
+  if(!document.getElementById('agChatTools')){
+    var wrap=document.createElement('div');
+    wrap.innerHTML='<div class="ag-chat-tools" id="agChatTools" role="group" aria-label="فلتر الشات بالمنصة">'
+      +PLATS.map(function(p){return '<button type="button" data-plat="'+p+'">'+(p==='الكل'?'كل المنصات':p)+'</button>'}).join('')
+      +'</div><input class="ag-chat-search" id="agChatSearch" placeholder="ابحث في الشات: موديل، كود، تصنيف، كلمة...">';
+    head.parentNode.insertBefore(wrap,head.nextSibling);
+    wrap.querySelectorAll('button').forEach(function(b){b.onclick=function(){platFilter=b.getAttribute('data-plat');applyChatFilter();}});
+    var inp=wrap.querySelector('#agChatSearch');
+    inp.oninput=function(){chatQuery=inp.value.trim().toLowerCase();applyChatFilter();};
+  }
+  applyChatFilter();
+  return true;
+}
+window.openAgentsChat=function(){
+  var navBtns=[].slice.call(document.querySelectorAll('nav button'));
+  var agentsBtn=navBtns.find(function(x){return x.textContent.trim()==='الإيجنتات'});
+  if(typeof showTab==='function'&&agentsBtn)showTab('agents',agentsBtn);
+  if(typeof renderAgents==='function')renderAgents(true);
+  setTimeout(function(){
+    ensureTools();
+    var head=chatHead();
+    if(head)head.scrollIntoView({behavior:'auto',block:'start'});
+    var box=document.querySelector('#tab-agents .ag-chat');
+    if(box){box.classList.remove('ag-flash');void box.offsetWidth;box.classList.add('ag-flash');}
+    setTimeout(markSeen,4000);
+  },120);
+};
+function install(){
+  var sec=document.getElementById('tab-agents');
+  var nav=document.querySelector('nav');
+  if(!sec||!nav)return false;
+  if(!document.getElementById('agChatBanner')){
+    var banner=document.createElement('button');
+    banner.id='agChatBanner';banner.type='button';
+    banner.innerHTML='<span class="agc-ico">💬</span><span><b>شات الإيجنتات</b><small>تقارير الـ7 مديرين والـ1000 إيجنت، الفرص، ورسايلك ليهم — دوس هنا توصل على طول</small></span><span class="agc-go">افتح الشات</span>';
+    banner.onclick=function(){window.openAgentsChat();};
+    sec.insertBefore(banner,sec.firstChild);
+  }
+  if(!document.getElementById('agChatNavBtn')){
+    var b=document.createElement('button');
+    b.id='agChatNavBtn';b.textContent='💬 شات الإيجنتات';
+    b.onclick=function(){window.openAgentsChat();};
+    var agentsBtn=[].slice.call(nav.children).find(function(x){return x.textContent.trim()==='الإيجنتات'});
+    if(agentsBtn&&agentsBtn.nextSibling)nav.insertBefore(b,agentsBtn.nextSibling);else nav.appendChild(b);
+  }
+  var hier=document.getElementById('agHier');
+  var banner=document.getElementById('agChatBanner');
+  var dock=document.getElementById('agChatDock');
+  if(hier&&banner&&sec.firstChild!==banner){
+    sec.insertBefore(banner,sec.firstChild);
+    if(dock)sec.insertBefore(dock,banner.nextSibling);
+  }
+  ensureTools();
+  return true;
+}
+window.__agChat={ensureTools:ensureTools,install:install};
+var tries=0;
+var iv=setInterval(function(){tries++;if(install()||tries>40)clearInterval(iv);},250);
+setInterval(function(){
+  var sec=document.getElementById('tab-agents');
+  if(sec&&sec.classList.contains('on')){install();ensureTools();}
+},2000);
+})();
+</script>
+<!-- AGENTS-CHAT-END -->
 </body></html>
