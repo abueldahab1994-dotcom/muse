@@ -1336,15 +1336,15 @@ document.addEventListener('DOMContentLoaded',()=>{let d=document.getElementById(
 #tab-agents .ag-mem summary{cursor:pointer;font-weight:800;color:var(--gr)}
 #tab-agents .ag-mem li{margin:6px 0;overflow-wrap:anywhere}
 #tab-agents .ag-up{color:#c62828;font-weight:800}#tab-agents .ag-down{color:#2e7d32;font-weight:800}
-#tab-agents .ag-chat{border:1px solid var(--line);border-radius:14px;padding:10px;max-height:560px;overflow:auto;background:var(--card)}
-#tab-agents .ag-msg{border:1px solid var(--line);border-radius:14px;padding:10px;margin:8px 0;overflow-wrap:anywhere}
-#tab-agents .ag-msg.me{border-color:#2e7d32;background:#eef7ee}body.dark #tab-agents .ag-msg.me{background:#1d2b1d}
-#tab-agents .ag-msg.sys{border-color:#b8860b}
+#tab-agents .ag-chat{border:1px solid var(--line);border-radius:14px;padding:12px 10px;max-height:560px;overflow:auto;background:#e5ddd5;display:flex;flex-direction:column;gap:2px;scroll-behavior:auto;overscroll-behavior:contain}body.dark #tab-agents .ag-chat{background:#0b141a}
+#tab-agents .ag-msg{align-self:flex-start;max-width:88%;background:#fff;color:#111b21;border:0;border-radius:8px;border-start-start-radius:0;padding:7px 9px 6px;margin:3px 0;overflow-wrap:anywhere;box-shadow:0 1px 1px rgba(11,20,26,.13);font-size:.95rem;line-height:1.55}body.dark #tab-agents .ag-msg{background:#202c33;color:#e9edef}
+#tab-agents .ag-msg.me{align-self:flex-end;background:#d9fdd3;border-start-start-radius:8px;border-start-end-radius:0}body.dark #tab-agents .ag-msg.me{background:#005c4b;color:#e7ffdb}
+#tab-agents .ag-msg.sys{align-self:center;max-width:94%;text-align:center;background:#fdf3c6;border-radius:8px;font-size:.88rem}body.dark #tab-agents .ag-msg.sys{background:#182229;color:#ffd279}
 #tab-agents .ag-pill{display:inline-block;border-radius:999px;padding:2px 9px;font-size:.82rem;font-weight:700;border:1px solid var(--line)}
 #tab-agents .ag-pill.working{background:#fff7d6;color:#7a5b00}
 #tab-agents .ag-pill.done{background:#e6f4ea;color:#1e6b34}
 #tab-agents .ag-pill.blocked{background:#fff1e0;color:#9a4b00}
-#tab-agents .ag-chat-form{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+#tab-agents .ag-chat-form{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 2px;background:var(--card);border:1px solid var(--line);border-radius:24px;padding:6px}#tab-agents .ag-chat-form input{border:0;border-radius:20px;padding:9px 12px;background:transparent}#tab-agents .ag-chat-form select{border:0;background:transparent}#tab-agents .ag-chat-form .gold{border-radius:50%;width:42px;height:42px;padding:0;font-size:0}#tab-agents .ag-chat-form .gold:after{content:'➤';font-size:17px;display:inline-block;transform:scaleX(-1)}
 #tab-agents .ag-chat-form select{flex:0 1 150px;min-width:120px}
 #tab-agents .ag-chat-form input{flex:1 1 180px;min-width:0}
 @media(min-width:700px){#tab-agents .ag-status{grid-template-columns:repeat(4,1fr)}}
@@ -1398,7 +1398,7 @@ function community(){
  try{return JSON.parse(localStorage.getItem('zabtahaCommunitySuggestions')||'[]')}catch(e){return[]}
 }
 
-var agentChatFilter='all', agentChatLimit=60, agentChatDraft='', lastRenderedStamp='';
+var agentChatFilter='all', agentChatLimit=60, agentChatDraft='', lastRenderedStamp='', agentChatResetScroll=false;
 function agentStatus(x){
  var blocked=Object.values(x.plats).filter(function(v){return v.status==='blocked'}).length;
  if(!x.rep.checked_at_cairo)return{key:'working',label:'🟡 شغال دلوقتي',detail:'لسه ما سلّمش تقريره',blocked:blocked};
@@ -1444,20 +1444,20 @@ function agentMemoryHtml(x,localObs){
      +(o.seller?' • البائع: '+e(o.seller):'')+(o.source?' • المصدر: '+e(o.source):'')
      +(o.url?' • <a href="'+e(o.url)+'" target="_blank" rel="noopener">العرض</a>':'')+'</li>';
  }).reverse();
- return '<details class="ag-mem"><summary>🧠 ذاكرة الإيجنت — '+h.length+' فحص محفوظ'
+ return '<details class="ag-mem" data-mem="'+e(x.p.sku)+'"><summary>🧠 ذاكرة الإيجنت — '+h.length+' فحص محفوظ'
   +(low?' • أقل سعر شافه '+f(low.price)+' على '+PLAT[low.platform]+' يوم '+e(low.checked_at):'')
   +'</summary><small class="mut">أول فحص: '+e(h.length?h[0].checked_at:'—')+' • آخر فحص: '+e(h.length?h[h.length-1].checked_at:'—')
   +' • كل فحص جديد بيتضاف هنا بسعره ووقته ومش بيمسح اللي قبله.</small><ul>'+rows.slice(0,40).join('')+'</ul>'
   +(rows.length>40?'<small class="mut">معروض أحدث 40 فحص من '+rows.length+'، والباقي في شيت Excel.</small>':'')+'</details>';
 }
 
-window.agentChatSetFilter=function(v){agentChatFilter=v;agentChatLimit=60;renderAgents(true)};
+window.agentChatSetFilter=function(v){agentChatFilter=v;agentChatLimit=60;agentChatResetScroll=true;renderAgents(true)};
 window.agentChatMore=function(){agentChatLimit+=120;renderAgents(true)};
 window.agentChatSend=function(){
  var inp=document.getElementById('agChatText'),sel=document.getElementById('agChatTarget');
  var t=(inp?inp.value:'').trim();if(!t)return alert('اكتب الرسالة الأول');
  var a=myChat();a.unshift({text:t,target:sel?sel.value:'كل الإيجنتات',time:new Date().toLocaleString('ar-EG',{timeZone:'Africa/Cairo'})});
- localStorage.setItem('zabtahaAgentChat',JSON.stringify(a));agentChatDraft='';renderAgents(true);
+ localStorage.setItem('zabtahaAgentChat',JSON.stringify(a));agentChatDraft='';agentChatResetScroll=true;renderAgents(true);
 };
 window.agentChatCopy=function(){
  var a=myChat();if(!a.length)return alert('لسه مفيش رسايل منك في الشات');
@@ -1488,9 +1488,9 @@ function agentChatHtml(list,reports,localObs){
   +'<button onclick="agentChatSetFilter(\'blocked\')"><span>🟠 خلص بس فيه محظور</span><b>'+blockedAgents.length+'</b><small>محتاج إعادة فحص خانات</small></button>'
   +'<button onclick="agentChatSetFilter(\'all\')"><span>كل الإيجنتات</span><b>'+list.length+'</b><small>تقارير وصلت '+reports+'/'+list.length+'</small></button></div>';
  html+='<div class="ag-tools"><button onclick="agentChatSetFilter(\'all\')">كل الشات</button><button onclick="agentChatSetFilter(\'working\')">شغال</button><button onclick="agentChatSetFilter(\'done\')">خلص</button><button onclick="agentChatSetFilter(\'blocked\')">محظور</button><button onclick="agentChatSetFilter(\'opp\')">فرص</button><button onclick="agentChatSetFilter(\'danger\')">خطر سعر</button></div>';
- html+='<div class="ag-chat-form"><select id="agChatTarget"><option>كل الإيجنتات</option>'+Object.keys(cats).sort().map(function(c){return '<option>تصنيف '+e(c)+'</option>'}).join('')+'</select>'
+ var formHtml='<div class="ag-chat-form"><select id="agChatTarget"><option>كل الإيجنتات</option>'+Object.keys(cats).sort().map(function(c){return '<option>تصنيف '+e(c)+'</option>'}).join('')+'</select>'
   +'<input id="agChatText" placeholder="اكتب رسالة للإيجنتات..." value="'+e(agentChatDraft)+'" oninput="agentChatDraft=this.value" onkeydown="if(event.key===\'Enter\')agentChatSend()">'
-  +'<button class="gold" onclick="agentChatSend()">ابعت</button><button onclick="agentChatCopy()">انسخ رسايلي</button></div>';
+  +'<button class="gold" onclick="agentChatSend()" title="ابعت">ابعت</button><button onclick="agentChatCopy()">انسخ رسايلي</button></div>';
  html+='<p class="small mut">الحالة دي من آخر تقرير وصل من كل إيجنت، وبتتحدث لوحدها كل 30 ثانية لما تنزل تقارير جديدة. رسايلك هنا بتتحفظ على جهازك؛ الإيجنت بيرد في الشات ده بتقريره لما يشتغل على مهمة جديدة.</p>';
  html+='<div class="ag-chat">';
  html+='<div class="ag-msg sys"><b>نتاشا 📌</b> <span class="ag-pill done">'+reports+'/'+list.length+' سلّموا</span><br>'
@@ -1507,12 +1507,13 @@ function agentChatHtml(list,reports,localObs){
    else body='خلصت فحص 7 منصات. '
      +(x.low?('الأقل '+f(x.low[1].price)+' جنيه على '+PLAT[x.low[0]]+' ('+stAr(x.low[1].status)+')، فرق عن ERP+عمولة '+f(x.gap)+' جنيه. '):'مفيش سعر واصل لمنتجي لحد دلوقتي. ')
      +'لايف '+counts.live+' • فهرس '+counts['index-only']+' • محظور '+counts.blocked+' • مش موجود '+counts['not-found']+'. '+st.detail+'.';
-   return '<div class="ag-msg"><b>إيجنت #'+x.p.n+'</b> <span class="ag-pill '+st.key+'">'+st.label+'</span><br>'
+   return '<div class="ag-msg" data-agent="'+x.p.n+'"><b>إيجنت #'+x.p.n+'</b> <span class="ag-pill '+st.key+'">'+st.label+'</span><br>'
     +'<small class="mut">ماسك: '+e(x.p.cat)+' — '+e(x.p.model)+' ('+e(x.p.sku)+') • مخزون '+f(x.p.qty)+'</small><br>'+body
     +'<br><small class="mut">آخر نشاط/تقرير: '+e(x.rep.checked_at_cairo||'لسه شغال')+'</small>'+agentMemoryHtml(x,localObs)+'</div>';
  }).join('')||'<p class="mut">مفيش رسايل مطابقة للفلتر ده.</p>';
  html+='</div>';
  if(msgs.length>shownMsgs.length)html+='<div class="ag-tools"><button onclick="agentChatMore()">ورّيني رسايل أكتر ('+shownMsgs.length+' من '+msgs.length+')</button></div>';
+ html+=formHtml;
  return html;
 }
 
@@ -1539,8 +1540,19 @@ window.agentExport=function(){
 };
 window.renderAgents=function(force){
  var box=document.getElementById('agentsBody');if(!box)return;
- var stamp=agentFeed?(agentFeed.updated+'|'+agentFeed.reports_received+'|'+agentFeed.total_agents):'';
- if(!force&&stamp&&stamp===lastRenderedStamp&&box.innerHTML.length>200)return;
+ var stamp=(agentFeed?(agentFeed.updated+'|'+agentFeed.reports_received+'|'+agentFeed.total_agents):'nofeed')
+  +'|'+(agentMemory?(agentMemory.updated+'|'+agentMemory.observations):'nomem')
+  +'|'+((typeof PRICE_FEED!=='undefined'&&PRICE_FEED.updated)||'');
+ if(!force&&stamp===lastRenderedStamp&&box.innerHTML.length>200)return;
+ var oldChat=box.querySelector('.ag-chat');
+ var chatTop=oldChat?oldChat.scrollTop:0, chatAnchor=null, chatAnchorOff=0;
+ if(oldChat&&chatTop>0&&!agentChatResetScroll){
+  var oldMsgs=oldChat.querySelectorAll('.ag-msg[data-agent]');
+  for(var mi=0;mi<oldMsgs.length;mi++){if(oldMsgs[mi].offsetTop+oldMsgs[mi].offsetHeight>chatTop){chatAnchor=oldMsgs[mi].getAttribute('data-agent');chatAnchorOff=oldMsgs[mi].offsetTop-chatTop;break}}
+ }
+ var pageY=window.scrollY||0;
+ var openMem={};box.querySelectorAll('details.ag-mem[open]').forEach(function(d){openMem[d.getAttribute('data-mem')]=1});
+ var act=document.activeElement, actId=act&&box.contains(act)?act.id:'', actStart=actId&&act.selectionStart!=null?act.selectionStart:null, actEnd=actId&&act.selectionEnd!=null?act.selectionEnd:null;
  var list=allMerged();
  var reports=list.filter(function(x){return x.rep.checked_at_cairo}).length;
  var live=list.reduce(function(s,x){return s+Object.values(x.plats).filter(function(v){return v.price&&v.status==='live'}).length},0);
@@ -1587,9 +1599,19 @@ window.renderAgents=function(force){
  }).join('')||'<p class="mut">مفيش تقارير مطابقة للفلتر.</p>';
  box.innerHTML=html;
  lastRenderedStamp=stamp;
+ box.querySelectorAll('details.ag-mem').forEach(function(d){if(openMem[d.getAttribute('data-mem')])d.open=true});
+ var newChat=box.querySelector('.ag-chat');
+ if(newChat){
+  if(agentChatResetScroll)newChat.scrollTop=0;
+  else if(chatAnchor){var anch=newChat.querySelector('.ag-msg[data-agent="'+chatAnchor+'"]');newChat.scrollTop=anch?Math.max(0,anch.offsetTop-chatAnchorOff):chatTop}
+  else newChat.scrollTop=chatTop;
+ }
+ agentChatResetScroll=false;
+ if(pageY&&(window.scrollY||0)!==pageY)window.scrollTo(0,pageY);
+ if(actId){var na=document.getElementById(actId);if(na){na.focus({preventScroll:true});if(actStart!=null&&na.setSelectionRange){try{na.setSelectionRange(actStart,actEnd)}catch(e){}}}}
 };
 function loadAgents(){
- Promise.all([fetch('agents.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).catch(function(){return null}),fetch('agents-memory.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).catch(function(){return null})]).then(function(ds){if(ds[0])agentFeed=ds[0];if(ds[1])agentMemory=ds[1];renderAgents(true)}).catch(function(){renderAgents(true)});
+ Promise.all([fetch('agents.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).catch(function(){return null}),fetch('agents-memory.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).catch(function(){return null})]).then(function(ds){if(ds[0])agentFeed=ds[0];if(ds[1])agentMemory=ds[1];renderAgents(false)}).catch(function(){renderAgents(false)});
 }
 var main=document.querySelector('main');
 var sec=document.createElement('section');sec.id='tab-agents';sec.className='tab';
