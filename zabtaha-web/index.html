@@ -1341,7 +1341,7 @@ document.addEventListener('DOMContentLoaded',()=>{let d=document.getElementById(
 #tab-agents .ag-mem summary{cursor:pointer;font-weight:800;color:var(--gr)}
 #tab-agents .ag-mem li{margin:6px 0;overflow-wrap:anywhere}
 #tab-agents .ag-up{color:#c62828;font-weight:800}#tab-agents .ag-down{color:#2e7d32;font-weight:800}
-#tab-agents .ag-chat{border:1px solid var(--line);border-radius:14px;padding:12px 10px;max-height:560px;overflow:auto;background:#e5ddd5;display:flex;flex-direction:column;gap:2px;scroll-behavior:auto;overscroll-behavior:contain}body.dark #tab-agents .ag-chat{background:#0b141a}
+#tab-agents .ag-chat{border:1px solid var(--line);border-radius:14px;padding:12px 10px;max-height:min(560px,62vh);overflow:auto;background:#e5ddd5;display:flex;flex-direction:column;gap:2px;scroll-behavior:auto;overscroll-behavior:contain}body.dark #tab-agents .ag-chat{background:#0b141a}
 #tab-agents .ag-msg{align-self:flex-start;max-width:88%;background:#fff;color:#111b21;border:0;border-radius:8px;border-start-start-radius:0;padding:7px 9px 6px;margin:3px 0;overflow-wrap:anywhere;box-shadow:0 1px 1px rgba(11,20,26,.13);font-size:.95rem;line-height:1.55}body.dark #tab-agents .ag-msg{background:#202c33;color:#e9edef}
 #tab-agents .ag-msg.me{align-self:flex-end;background:#d9fdd3;border-start-start-radius:8px;border-start-end-radius:0}body.dark #tab-agents .ag-msg.me{background:#005c4b;color:#e7ffdb}
 #tab-agents .ag-msg.sys{align-self:center;max-width:94%;text-align:center;background:#fdf3c6;border-radius:8px;font-size:.88rem}body.dark #tab-agents .ag-msg.sys{background:#182229;color:#ffd279}
@@ -1418,7 +1418,7 @@ function community(){
  try{return JSON.parse(localStorage.getItem('zabtahaCommunitySuggestions')||'[]')}catch(e){return[]}
 }
 
-var agentChatFilter='all', agentChatLimit=60, agentChatDraft='', lastRenderedStamp='', agentChatResetScroll=false;
+var agentChatFilter='all', agentChatLimit=60, agentChatDraft='', lastRenderedStamp='', agentChatResetScroll=true, agentTyping='';
 function agentStatus(x){
  var blocked=Object.values(x.plats).filter(function(v){return v.status==='blocked'}).length;
  var fails=failCells(x).length;
@@ -1428,7 +1428,8 @@ function agentStatus(x){
  if(fails)return{key:'blocked',label:'🟠 خلص بس فيه خانات ناقصة',detail:fails+' خانة من غير سعر (مش موجود/لسه ما اتفحصش)',blocked:blocked,fails:fails};
  return{key:'done',label:'🟢 خلص وسلّم',detail:'مش شغال دلوقتي — مستني مهمة جديدة',blocked:0,fails:0};
 }
-function myChat(){try{return JSON.parse(localStorage.getItem('zabtahaAgentChat')||'[]')}catch(e){return[]}}
+function myChat(){try{var a=JSON.parse(localStorage.getItem('zabtahaAgentChat')||'[]');if(a.length&&!a[0].ts&&!a.some(function(m){return m.ts})){a=a.reverse();var base=Date.now()-a.length*1000;a.forEach(function(m,i){m.ts=base+i*1000;m.from=m.from||'me'});localStorage.setItem('zabtahaAgentChat',JSON.stringify(a))}return a}catch(e){return[]}}
+function saveMyChat(a){try{localStorage.setItem('zabtahaAgentChat',JSON.stringify(a.slice(-300)))}catch(e){}}
 
 var agentMemory=null;
 function localMemory(){try{return JSON.parse(localStorage.getItem('zabtahaAgentMemoryV1')||'[]')}catch(e){return[]}}
@@ -1477,17 +1478,99 @@ function agentMemoryHtml(x,localObs){
 
 window.agentChatSetFilter=function(v){agentChatFilter=v;agentChatLimit=60;agentChatResetScroll=true;renderAgents(true)};
 window.agentChatMore=function(){agentChatLimit+=120;renderAgents(true)};
+
+/* ===== v14 reply engine: real replies from agents.json data, Egyptian dialect ===== */
+function tsOf(v){var t=Date.parse(String(v||'').replace(' EET','+02:00').replace(' ','T'));return isNaN(t)?0:t}
+function normAr(v){return String(v||'').toLowerCase().replace(/[\u064B-\u0652]/g,'').replace(/[إأآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/ؤ/g,'و').replace(/ئ/g,'ي')}
+var PLAT_ALIAS={amazon:['امازون','amazon'],noon:['نون','noon'],jumia:['جوميا','jumia'],raneen:['رنين','raneen'],raya:['رايه','raya'],aman:['امان','aman'],cairosales:['كايرو سيلز','القاهره سيلز','cairosales','cairo sales']};
+function platMention(t){var n=' '+normAr(t)+' ';for(var k in PLAT_ALIAS){for(var i=0;i<PLAT_ALIAS[k].length;i++){if(n.indexOf(normAr(PLAT_ALIAS[k][i]))>-1)return k}}return ''}
+var STOPW={'سعر':1,'اسعار':1,'شيك':1,'هات':1,'ابحث':1,'دور':1,'علي':1,'على':1,'في':1,'من':1,'ايه':1,'كام':1,'المنتج':1,'ايجنت':1,'agent':1,'راجع':1,'فحص':1,'اتاكد':1,'عايز':1,'لو':1,'سمحت':1,'منصه':1,'كل':1,'المنصات':1,'دلوقتي':1,'جديد':1,'تحديث':1,'حدث':1};
+function findAgent(t,list){
+ var n=normAr(t),m;
+ m=t.match(/SAL\s?\d+/i);if(m){var sku=m[0].replace(/\s/g,'').toUpperCase();var hit=list.filter(function(x){return x.p.sku.toUpperCase()===sku})[0];if(hit)return{x:hit,strong:true}}
+ m=n.match(/(?:ايجنت|agent|#)\s*(\d{1,4})/);if(m){var num=+m[1];var hit2=list.filter(function(x){return x.p.n===num})[0];if(hit2)return{x:hit2,strong:true}}
+ var byModel=list.filter(function(x){return x.p.model&&x.p.model.length>=4&&n.indexOf(normAr(x.p.model))>-1})[0];
+ if(byModel)return{x:byModel,strong:true};
+ var toks=n.split(/[^a-z0-9\u0600-\u06FF]+/).filter(function(w){return w.length>=3&&!STOPW[w]});
+ var scored=list.map(function(x){var hay=normAr(x.p.name+' '+x.p.model+' '+x.p.cat);var sc=0;toks.forEach(function(w){if(hay.indexOf(w)>-1)sc++});return{x:x,sc:sc}}).filter(function(o){return o.sc>0}).sort(function(a,b){return b.sc-a.sc||(b.x.p.qty||0)-(a.x.p.qty||0)});
+ if(scored.length&&(scored[0].sc>=2||(scored[0].sc===1&&toks.some(function(w){return w.length>=4&&normAr(scored[0].x.p.name).indexOf(w)>-1}))))
+   return{x:scored[0].x,strong:scored[0].sc>=2,closest:scored.slice(0,3).map(function(o){return o.x})};
+ return{x:null,closest:scored.slice(0,3).map(function(o){return o.x})};
+}
+function platLine(k,v){return '• '+PLAT[k]+': '+(v.price?('<b>'+f(v.price)+' جنيه</b> ('+stAr(v.status)+')'):'من غير سعر ('+stAr(v.status)+')')+(v.seller?' • البائع '+e(v.seller):'')+(v.time?' • '+e(v.time):'')+(!v.price&&v.note?'<br>&nbsp;&nbsp;السبب: '+e(v.note):'')}
+function agentReply(x,head){
+ var lines=Object.keys(PLAT).map(function(k){return platLine(k,x.plats[k])}).join('<br>');
+ return{who:'إيجنت #'+x.p.n+' — '+x.p.sku,html:(head?head+'<br>':'')+'أنا ماسك <b>'+e(x.p.name)+'</b><br>كود '+e(x.p.sku)+' • موديل '+e(x.p.model||'—')+' • مخزون <b>'+f(x.p.qty)+'</b> • سعر ERP <b>'+f(x.p.erp)+' جنيه</b> • بعد العمولة '+f(x.p.after)+'<br>'+lines+'<br><small>آخر تقريري: '+e(x.rep.checked_at_cairo||'لسه ما وصلش')+' — «فهرس» مش سعر لايف مؤكد.</small>'};
+}
+function platformReply(k,list){
+ var priced=0,live=0,idx=0,fails=[];
+ list.forEach(function(x){var v=x.plats[k];if(v.price){priced++;if(v.status==='live')live++;else idx++}else fails.push(x)});
+ var topFails=fails.slice().sort(function(a,b){return (b.p.qty||0)-(a.p.qty||0)}).slice(0,3);
+ var under=list.filter(function(x){return x.plats[k].price&&x.plats[k].price<x.p.erp}).sort(function(a,b){return (b.p.erp-b.plats[k].price)-(a.p.erp-a.plats[k].price)}).slice(0,3);
+ var html='أنا مدير '+PLAT[k]+'، دي حالة منصتي على الـ'+f(list.length)+' إيجنت كلهم:<br>✅ فيه سعر: <b>'+f(priced)+'</b> (لايف '+f(live)+' • فهرس '+f(idx)+')<br>🚨 من غير سعر: <b>'+f(fails.length)+'</b> (محظور '+f(list.filter(function(x){return x.plats[k].status==='blocked'}).length)+' • مش موجود '+f(list.filter(function(x){return x.plats[k].status==='not-found'}).length)+' • لسه ما اتفحصش '+f(list.filter(function(x){return ['not-checked','waiting'].indexOf(x.plats[k].status)>-1}).length)+')';
+ if(topFails.length)html+='<br><b>أكبر تعذر بالمخزون:</b><br>'+topFails.map(function(x){var v=x.plats[k];return '• '+e(x.p.sku)+' '+e(x.p.model||'')+' مخزون '+f(x.p.qty)+' — '+stAr(v.status)+(v.note?': '+e(v.note):'')+(v.time?' • '+e(v.time):'')}).join('<br>');
+ if(under.length)html+='<br><b>أكبر كسر سعر تحت ERP عندي:</b><br>'+under.map(function(x){var v=x.plats[k];return '• '+e(x.p.sku)+' '+e(x.p.model||'')+' — '+PLAT[k]+' <b>'+f(v.price)+' جنيه</b> ('+stAr(v.status)+') وERP '+f(x.p.erp)+'، فرق '+f(x.p.erp-v.price)+(v.time?' • '+e(v.time):'')}).join('<br>');
+ else html+='<br>مفيش كسر سعر تحت ERP مسجل عندي دلوقتي.';
+ html+='<br><small>آخر تحديث بيانات: '+e(agentFeed?agentFeed.updated:'—')+' بتوقيت القاهرة.</small>';
+ return{who:'مدير '+PLAT[k],html:html};
+}
+function gmReply(list){
+ var today=new Date().toLocaleDateString('en-CA',{timeZone:'Africa/Cairo'});
+ var checked=list.filter(function(x){return String(x.rep.checked_at_cairo||'').indexOf(today)===0}).length;
+ var failBy=Object.keys(PLAT).map(function(k){return PLAT[k]+' '+f(list.filter(function(x){return !x.plats[k].price}).length)}).join(' • ');
+ var under=list.filter(function(x){return x.low&&x.low[1].price<x.p.erp}).sort(function(a,b){return (b.p.erp-b.low[1].price)-(a.p.erp-a.low[1].price)});
+ var html='تمام يا عماد، دي الصورة من آخر بيانات حقيقية:<br>📋 اتفحص النهاردة ('+today+'): <b>'+f(checked)+' إيجنت</b> من '+f(list.length)+'<br>🚨 خانات من غير سعر: '+failBy+'<br>⚠️ كسر سعر تحت ERP: <b>'+f(under.length)+' منتج</b>';
+ if(under.length){var u=under[0];html+='<br>أكبر كسر: '+e(u.p.sku)+' '+e(u.p.model||'')+' — أقل سعر <b>'+f(u.low[1].price)+' جنيه على '+PLAT[u.low[0]]+'</b> ('+stAr(u.low[1].status)+') وERP '+f(u.p.erp)+'، مخزون '+f(u.p.qty)+(u.low[1].time?' • '+e(u.low[1].time):'')}
+ html+='<br><small>آخر دفعة/تحديث: '+e(agentFeed?agentFeed.updated:'—')+' بتوقيت القاهرة. اسألني عن منتج أو منصة وأنا أرد بالتفاصيل.</small>';
+ return{who:'نتاشا (المدير العام)',html:html};
+}
+function queueFetch(x,t){
+ var q=[];try{q=JSON.parse(localStorage.getItem('zabtahaFetchQueue')||'[]')}catch(e){}
+ q=q.filter(function(o){return o.sku!==x.p.sku});q.unshift({sku:x.p.sku,n:x.p.n,name:x.p.name,text:t,at:new Date().toISOString()});
+ try{localStorage.setItem('zabtahaFetchQueue',JSON.stringify(q.slice(0,100)))}catch(e){}
+ return 1;
+}
+function buildReply(t){
+ var list=allMerged();if(!list.length)return{who:'نتاشا (المدير العام)',html:'البيانات لسه بتحمّل يا عماد، استنى ثواني وابعت تاني.'};
+ var n=normAr(t);
+ if(/^(سلام|اهلا|هاي|صباح|مسا|ازيك|عامل ايه|اخبارك|hi|hello)/.test(n.trim())&&n.trim().length<30)
+   return{who:'نتاشا (المدير العام)',html:'أهلًا يا عماد 👋 أنا والـ7 مديرين والـ'+f(list.length)+' إيجنت جاهزين. اسألني عن منتج (اسم/كود/موديل)، أو منصة زي أمازون، أو قول «شيك على…» وأنا أرد عليك هنا على طول.'};
+ var found=findAgent(t,list);
+ var wantsFetch=/(شيك|هات سعر|ابحث|دور|افحص|فحص|اتاكد|راجع سعر|حدث سعر|تحديث سعر)/.test(n);
+ if(wantsFetch&&found.x){
+   var pos=queueFetch(found.x,t);
+   var today=new Date().toLocaleDateString('en-CA',{timeZone:'Africa/Cairo'});
+   var fresh=String(found.x.rep.checked_at_cairo||'').indexOf(today)===0;
+   var head='تمام، حطيت <b>'+e(found.x.p.sku)+'</b> في أول طابور الفحص الجاي (مكانك رقم <b>'+pos+'</b> في الطابور) — الفحص الحقيقي بيتم في الدفعة الجاية ومش هخترع سعر لايف من المتصفح.'+(fresh?'<br>وعندي بياناته من النهاردة أصلًا، دي آخر حالة مسجلة:':'<br>آخر حالة مسجلة عندي لحد ما يتفحص:');
+   return agentReply(found.x,head);
+ }
+ if(found.x)return agentReply(found.x,'');
+ var pk=platMention(t);
+ if(pk)return platformReply(pk,list);
+ if(wantsFetch)return{who:'نتاشا (المدير العام)',html:'حاضر، بس شيك على أنهي منتج؟ اكتب اسمه أو الكود (SAL…) أو الموديل وأنا أحطه أول الطابور وأرد عليك بآخر سعر مسجل.'};
+ if(/(سعر|منتج|عندك|موجود)/.test(n)&&n.trim().length>8){
+   var close=(found.closest||[]).map(function(x){return '• إيجنت #'+x.p.n+' — '+e(x.p.name)+' ('+e(x.p.sku)+')'}).join('<br>');
+   return{who:'نتاشا (المدير العام)',html:'مش لاقية المنتج ده بالاسم ده في الـ'+f(list.length)+' إيجنت يا عماد، ومش هخترع سعر.'+(close?'<br>أقرب حاجات لقيتها:<br>'+close+'<br>اكتب الكود أو الموديل بالظبط وأنا أجيبهولك.':'<br>اكتب الكود (SAL…) أو الموديل بالظبط وأنا أجيبهولك.')};
+ }
+ return gmReply(list);
+}
 window.agentChatSend=function(){
  var inp=document.getElementById('agChatText'),sel=document.getElementById('agChatTarget');
  var t=(inp?inp.value:'').trim();if(!t)return alert('اكتب الرسالة الأول');
- var a=myChat();a.unshift({text:t,target:sel?sel.value:'كل الإيجنتات',time:new Date().toLocaleString('ar-EG',{timeZone:'Africa/Cairo'})});
- localStorage.setItem('zabtahaAgentChat',JSON.stringify(a));agentChatDraft='';agentChatResetScroll=true;renderAgents(true);
+ var a=myChat();a.push({text:t,target:sel?sel.value:'كل الإيجنتات',from:'me',ts:Date.now(),time:new Date().toLocaleString('ar-EG',{timeZone:'Africa/Cairo'})});
+ saveMyChat(a);agentChatDraft='';agentChatResetScroll=true;
+ var probe=buildReply(t);agentTyping=probe.who;renderAgents(true);
+ setTimeout(function(){
+   var b=myChat();b.push({text:probe.html,who:probe.who,from:'reply',ts:Date.now(),time:new Date().toLocaleString('ar-EG',{timeZone:'Africa/Cairo'})});
+   saveMyChat(b);agentTyping='';agentChatResetScroll=true;renderAgents(true);
+ },900);
 };
 window.agentChatCopy=function(){
- var a=myChat();if(!a.length)return alert('لسه مفيش رسايل منك في الشات');
- var t=a.map(function(m){return 'عماد ← '+m.target+': '+m.text}).join('\n');
+ var a=myChat().filter(function(m){return m.from==='me'});if(!a.length)return alert('لسه مفيش رسايل منك في الشات');
+ var t=a.map(function(m){return 'عماد ← '+(m.target||'كل الإيجنتات')+': '+m.text}).join('\n');
  if(navigator.clipboard)navigator.clipboard.writeText(t);alert('اتنسخت رسايلك، الصقها في واتساب الشغل');
 };
+
 function agentChatHtml(list,reports,localObs){
  var working=list.filter(function(x){return agentStatus(x).key==='working'});
  var done=list.filter(function(x){return ['done','blocked'].includes(agentStatus(x).key)});
@@ -1520,7 +1603,7 @@ function agentChatHtml(list,reports,localObs){
      +(m.sku?' <small class="mut">'+e(m.sku)+'</small>':'')
      +'<br>'+e(m.text||'')
      +'<br><small class="mut">'+e(m.at||'')+'</small></div>';
-   return{at:String(m.at||''),qty:(fail?1e9:1e8),html:html}; /* shared-feed failures surface first within the same timestamp */
+   return{at:String(m.at||''),ts:tsOf(m.at),qty:(fail?1e9:1e8),html:html}; /* shared-feed failures surface first within the same timestamp */
  });
  var msgs=list.filter(function(x){
    if(feedReportSkus[x.p.sku]&&(agentChatFilter==='all'||agentChatFilter==='failures'))return false; /* feed already reports this agent — no duplicate */
@@ -1554,15 +1637,14 @@ function agentChatHtml(list,reports,localObs){
    var html='<div class="ag-msg'+(fails.length&&st.key!=='working'?' fail':'')+'" data-agent="'+x.p.n+'" data-sku="'+e(x.p.sku)+'" data-lowplat="'+(x.low?x.low[0]:'')+'" data-failplats="'+fails.map(function(fr){return fr[0]}).join(',')+'"><b>إيجنت #'+x.p.n+'</b> <span class="ag-pill '+st.key+'">'+st.label+'</span><br>'
     +'<small class="mut">ماسك: '+e(x.p.cat)+' — '+e(x.p.model)+' ('+e(x.p.sku)+') • مخزون '+f(x.p.qty)+(x.p.manager?' • مديره المسند: مدير '+(PLAT[x.p.manager]||e(x.p.manager)):'')+'</small><br>'+body
     +'<br><small class="mut">آخر نشاط/تقرير: '+e(x.rep.checked_at_cairo||'لسه ما وصلش تقرير')+'</small>'+agentMemoryHtml(x,localObs)+'</div>';
-   return{at:String(x.rep.checked_at_cairo||''),qty:x.p.qty||0,html:html};
+   return{at:String(x.rep.checked_at_cairo||''),ts:tsOf(x.rep.checked_at_cairo),qty:x.p.qty||0,html:html};
  });
- /* merged timeline, newest first; tie-break biggest stock first */
- var byNewest=function(a,b){return b.at.localeCompare(a.at)||(b.qty-a.qty)};
- var timeline=feedItems.concat(genItems).sort(byNewest);
- /* reserve slots so shared-feed reports (failures first) are never crowded out by generated reports */
- var feedShown=feedItems.slice().sort(byNewest).slice(0,agentChatLimit);
- var shownMsgs=feedShown.concat(genItems.slice().sort(byNewest).slice(0,Math.max(0,agentChatLimit-feedShown.length))).sort(byNewest);
- var html='<h3>💬 شات الإيجنتات — الأحدث فوق، والتعذر مميز بالأحمر 🚨</h3><p class="small mut">كل إيجنت بيجيب سعر منتجه من الـ7 منصات كلهم. أي منصة يتعذر جلب سعرها بتتبلغ هنا فورًا باسم المنصة وسبب التعذر.</p>';
+ /* WhatsApp bottom-up: oldest top, newest bottom; ties: biggest stock/failures nearest the input */
+ var byOldest=function(a,b){return (a.ts-b.ts)||(a.qty-b.qty)};
+ var timeline=feedItems.concat(genItems).sort(byOldest);
+ var feedShown=feedItems.slice().sort(byOldest).slice(-agentChatLimit);
+ var shownMsgs=feedShown.concat(genItems.slice().sort(byOldest).slice(-Math.max(0,agentChatLimit-feedShown.length))).sort(byOldest);
+ var html='<h3>💬 شات الإيجنتات — الأحدث تحت زي واتساب، والتعذر مميز بالأحمر 🚨</h3><p class="small mut">كل إيجنت بيجيب سعر منتجه من الـ7 منصات كلهم. أي منصة يتعذر جلب سعرها بتتبلغ هنا فورًا باسم المنصة وسبب التعذر.</p>';
  html+='<div class="ag-status">'
   +'<button onclick="agentChatSetFilter(\'working\')"><span>🟡 شغال دلوقتي</span><b>'+working.length+'</b><small>لسه ما سلّمش تقريره</small></button>'
   +'<button onclick="agentChatSetFilter(\'done\')"><span>🟢 خلص وسلّم</span><b>'+done.length+'</b><small>مش شغال — مستني مهمة جديدة</small></button>'
@@ -1570,20 +1652,27 @@ function agentChatHtml(list,reports,localObs){
   +'<button onclick="agentChatSetFilter(\'all\')"><span>كل الإيجنتات</span><b>'+list.length+'</b><small>تقارير وصلت '+reports+'/'+list.length+'</small></button></div>';
  html+='<div class="ag-tools"><button onclick="agentChatSetFilter(\'all\')">كل الشات</button><button onclick="agentChatSetFilter(\'failures\')">🚨 التعذر بس</button><button onclick="agentChatSetFilter(\'working\')">شغال</button><button onclick="agentChatSetFilter(\'done\')">خلص</button><button onclick="agentChatSetFilter(\'blocked\')">فيه خانات ناقصة</button><button onclick="agentChatSetFilter(\'opp\')">فرص</button><button onclick="agentChatSetFilter(\'danger\')">خطر سعر</button></div>';
  var formHtml='<div class="ag-chat-form"><select id="agChatTarget"><option>كل الإيجنتات</option>'+Object.keys(cats).sort().map(function(c){return '<option>تصنيف '+e(c)+'</option>'}).join('')+'</select>'
-  +'<input id="agChatText" placeholder="اكتب رسالة للإيجنتات..." value="'+e(agentChatDraft)+'" oninput="agentChatDraft=this.value" onkeydown="if(event.key===\'Enter\')agentChatSend()">'
+  +'<input id="agChatText" placeholder="اسأل عن منتج أو منصة… مثال: سخان هيرو / أمازون / شيك على SAL3032" value="'+e(agentChatDraft)+'" oninput="agentChatDraft=this.value" onkeydown="if(event.key===\'Enter\')agentChatSend()">'
   +'<button class="gold" onclick="agentChatSend()" title="ابعت">ابعت</button><button onclick="agentChatCopy()">انسخ رسايلي</button></div>';
- html+='<p class="small mut">الحالة دي من آخر تقرير وصل من كل إيجنت (agents.json)، وبتتحدث لوحدها كل 30 ثانية لما تنزل تقارير جديدة. رسايلك هنا بتتحفظ على جهازك؛ الإيجنت بيرد في الشات ده بتقريره لما يشتغل على مهمة جديدة.</p>';
- html+='<div class="ag-chat">';
- html+='<div class="ag-msg sys"><b>نتاشا 📌 المدير العام</b> <span class="ag-pill done">'+reports+'/'+list.length+' سلّموا</span><br>'
+ html+='<p class="small mut">الحالة دي من آخر تقرير وصل من كل إيجنت (agents.json)، وبتتحدث لوحدها كل 30 ثانية لما تنزل تقارير جديدة. اكتب تحت والإيجنت هيرد عليك هنا على طول من آخر بيانات مسجلة (بسعرها ومنصتها ووقتها). رسايلك والردود بتتحفظ على جهازك.</p>';
+ html+='<div class="ag-msg sys ag-pin"><b>نتاشا 📌 المدير العام</b> <span class="ag-pill done">'+reports+'/'+list.length+' سلّموا</span><br>'
   +'تحتي 7 مديرين منصات و'+list.length+' إيجنت منتج، وكل إيجنت بيجيب سعر منتجه من الـ7 منصات كلهم (أمازون، نون، جوميا، رنين، راية، أمان، القاهرة سيلز). '
   +(working.length?('لسه شغال '+working.length+' إيجنت وما سلّموش تقاريرهم. '):'مفيش إيجنت شغال دلوقتي — الكل سلّم تقريره ومستني مهمة جديدة. ')
   +'أسعار واصلة: '+f(pricedCells)+' خانة من '+f(list.length*7)+'، وخانات تعذر/ناقصة: '+f(failCellCount)+' عند '+blockedAgents.length+' إيجنت — كلها مبلّغة تحت باسم المنصة والسبب.'
   +(function(){var tq=list.slice().sort(function(a,b){return (b.p.qty||0)-(a.p.qty||0)})[0];return tq?('<br>📦 أكبر مخزون: '+e(tq.p.model)+' ('+e(tq.p.sku)+') عندنا منه '+f(tq.p.qty)+' قطعة.'):''})()
-  +'<br><small class="mut">آخر تحديث: '+e(agentFeed?agentFeed.updated:'—')+' بتوقيت القاهرة • الأحدث فوق</small></div>';
- html+=myChat().map(function(m){return '<div class="ag-msg me"><b>عماد ← '+e(m.target)+'</b><br>'+e(m.text)+'<br><small class="mut">'+e(m.time)+'</small></div>'}).join('');
- html+=shownMsgs.map(function(it){return it.html}).join('')||'<p class="mut">مفيش رسايل مطابقة للفلتر ده.</p>';
+  +'<br><small class="mut">آخر تحديث: '+e(agentFeed?agentFeed.updated:'—')+' بتوقيت القاهرة • الأحدث تحت، واكتب تحت والإيجنت هيرد عليك</small></div>';
+ html+='<div class="ag-chat" id="agChatBox">';
+ var myItems=myChat().map(function(m){
+   var html=m.from==='reply'
+     ? '<div class="ag-msg reply"><b>'+e(m.who||'الإيجنتات')+'</b><br>'+m.text+'<br><small class="mut">'+e(m.time)+'</small></div>'
+     : '<div class="ag-msg me"><b>عماد ← '+e(m.target||'كل الإيجنتات')+'</b><br>'+e(m.text)+'<br><small class="mut">'+e(m.time)+'</small></div>';
+   return{ts:m.ts||0,qty:2e9,html:html};
+ });
+ if(agentTyping)myItems.push({ts:Date.now(),qty:3e9,html:'<div class="ag-msg reply typing"><b>'+e(agentTyping)+'</b><br>…بيكتب</div>'});
+ var allShown=shownMsgs.concat(myItems).sort(function(a,b){return (a.ts-b.ts)||(a.qty-b.qty)});
+ html+=allShown.map(function(it){return it.html}).join('')||'<p class="mut">مفيش رسايل مطابقة للفلتر ده.</p>';
  html+='</div>';
- if(timeline.length>shownMsgs.length)html+='<div class="ag-tools"><button onclick="agentChatMore()">ورّيني رسايل أكتر ('+shownMsgs.length+' من '+timeline.length+')</button></div>';
+ if(timeline.length>shownMsgs.length)html+='<div class="ag-tools"><button onclick="agentChatMore()">ورّيني رسايل أقدم ('+shownMsgs.length+' من '+timeline.length+')</button></div>';
  html+=formHtml;
  return html;
 }
@@ -1679,7 +1768,7 @@ window.renderAgents=function(force){
  box.querySelectorAll('details.ag-mem').forEach(function(d){if(openMem[d.getAttribute('data-mem')])d.open=true});
  var newChat=box.querySelector('.ag-chat');
  if(newChat){
-  if(agentChatResetScroll)newChat.scrollTop=0;
+  if(agentChatResetScroll)newChat.scrollTop=newChat.scrollHeight;
   else if(chatAnchor){var anch=newChat.querySelector('.ag-msg[data-agent="'+chatAnchor+'"]');newChat.scrollTop=anch?Math.max(0,anch.offsetTop-chatAnchorOff):chatTop}
   else newChat.scrollTop=chatTop;
  }
@@ -1982,7 +2071,7 @@ function applyChatFilter(){
   var seen=seenSet(), firstVisit=!localStorage.getItem('zabtahaAgentChatSeen');
   box.querySelectorAll('.ag-msg').forEach(function(m){
     var keep=true, txt=m.textContent||'';
-    if(!m.classList.contains('sys')&&!m.classList.contains('me')){
+    if(!m.classList.contains('sys')&&!m.classList.contains('me')&&!m.classList.contains('reply')){
       if(platFilter!=='الكل'){var keyMap={'أمازون':'amazon','نون':'noon','جوميا':'jumia','رنين':'raneen','راية':'raya','أمان':'aman','القاهرة سيلز':'cairosales'};var pk=keyMap[platFilter]||'';var lowPlat=m.getAttribute('data-lowplat')||'';var failPlats=(m.getAttribute('data-failplats')||'').split(',');var feedPlat=m.getAttribute('data-platform')||'';if(!(lowPlat===pk||failPlats.indexOf(pk)>-1||feedPlat===pk))keep=false;}
       if(chatQuery&&txt.toLowerCase().indexOf(chatQuery)===-1)keep=false;
       var key=m.getAttribute('data-agent')+'|'+((txt.match(/آخر نشاط\/تقرير: ([^\n]*)/)||[])[1]||'');
@@ -2012,7 +2101,7 @@ function dockChat(head){
   var nodes=[],n=head;
   while(n){nodes.push(n);if(n.classList&&n.classList.contains('ag-chat-form'))break;n=n.nextSibling;}
   nodes.forEach(function(x){dock.appendChild(x);});
-  var nb=dock.querySelector('.ag-chat');if(nb&&st)nb.scrollTop=st;
+  var nb=dock.querySelector('.ag-chat');if(nb)nb.scrollTop=st||nb.scrollHeight;
 }
 function ensureTools(){
   var head=chatHead();if(!head)return false;
@@ -2033,7 +2122,7 @@ function ensureTools(){
 }
 window.openAgentsChat=function(){
   var navBtns=[].slice.call(document.querySelectorAll('nav button'));
-  var agentsBtn=navBtns.find(function(x){return x.textContent.trim()==='الإيجنتات'});
+  var agentsBtn=navBtns.find(function(x){return x.textContent.trim()==='الإيجنتات'||x.textContent.trim()==='شات الإيجنت'});
   if(typeof showTab==='function'&&agentsBtn)showTab('agents',agentsBtn);
   if(typeof renderAgents==='function')renderAgents(true);
   setTimeout(function(){
@@ -2041,7 +2130,7 @@ window.openAgentsChat=function(){
     var head=chatHead();
     if(head)head.scrollIntoView({behavior:'auto',block:'start'});
     var box=document.querySelector('#tab-agents .ag-chat');
-    if(box){box.classList.remove('ag-flash');void box.offsetWidth;box.classList.add('ag-flash');}
+    if(box){box.scrollTop=box.scrollHeight;box.classList.remove('ag-flash');void box.offsetWidth;box.classList.add('ag-flash');}
     setTimeout(markSeen,4000);
   },120);
 };
@@ -2480,8 +2569,8 @@ function init(){
  var repBtn=[].slice.call(nav.children).find(function(x){return x.textContent.trim()==='تقارير'});
  if(repBtn)nav.insertBefore(b,repBtn);else nav.appendChild(b);
  Promise.all([
-  fetch('compare.json?v=13').then(function(r){return r.json()}),
-  fetch('prices.json?v=13').then(function(r){return r.json()}).catch(function(){return null})
+  fetch('compare.json?v=14').then(function(r){return r.json()}),
+  fetch('prices.json?v=14').then(function(r){return r.json()}).catch(function(){return null})
  ]).then(function(res){
   DATA=res[0];var pr=res[1];
   if(pr&&pr.data)DATA.data.forEach(function(r){r.meta=pr.data[r.sku]||{}});
@@ -2494,4 +2583,206 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
 </script>
 <!-- COMPARE-SECTION-END -->
+<!-- V14-SIMPLE-START: الرئيسية / الرادار / شات الإيجنت / المفضلة بس -->
+<style>
+nav{grid-template-columns:repeat(4,1fr)!important}
+#tab-agents>*:not(#agChatDock){display:none!important}
+#tab-agents .ag-chat-form{position:sticky;bottom:64px;z-index:5;box-shadow:0 4px 18px rgba(0,0,0,.18);flex-wrap:nowrap}
+#tab-agents .ag-chat-form select{flex:0 1 104px;min-width:0}
+#tab-agents .ag-chat-form input{flex:1 1 auto;min-width:0}
+#tab-agents .ag-chat-form button:last-child{display:none}
+#tab-agents{padding-bottom:96px}
+#agChatNavBtn{display:none!important}
+#agChatDock .ag-status,#agChatDock .ag-tools{display:none}
+#tab-agents .ag-status button{color:var(--ink)}
+#tab-agents .ag-pin{margin:8px 0}
+#tab-agents .ag-msg.reply{border-inline-start:4px solid var(--gr,#0b6b4f)}
+#tab-agents .ag-msg.typing{opacity:.75;font-style:italic}
+.v14-kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:10px 0}
+@media(min-width:700px){.v14-kpis{grid-template-columns:repeat(4,1fr)}}
+.v14-kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+.v14-kpi b{display:block;font-size:1.35rem;color:var(--gr)}
+.v14-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin:8px 0;overflow-wrap:anywhere}
+.v14-chip{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:2px 9px;margin:2px;font-size:.85rem}
+.v14-chip.bad{border-color:#c62828;color:#c62828;font-weight:700}
+.v14-chip.good{border-color:#2e7d32;color:#2e7d32;font-weight:700}
+.v14-mgrs{display:grid;grid-template-columns:1fr;gap:8px}
+@media(min-width:700px){.v14-mgrs{grid-template-columns:repeat(2,1fr)}}
+.v14-bar{height:18px;background:#e8f2ee;border-radius:99px;overflow:hidden;border:1px solid var(--line)}
+.v14-bar i{display:block;height:100%;background:var(--gr);border-radius:99px}
+.v14-star{float:left;background:#fff3cd;color:#7a5b00;border:1px solid #e6c34a;border-radius:999px;padding:6px 12px;font-weight:800}
+.v14-star.on{background:var(--gold);color:#222}
+</style>
+<script>
+(function(){
+var PLAT={amazon:'أمازون',noon:'نون',jumia:'جوميا',raneen:'رنين',raya:'راية',aman:'أمان',cairosales:'القاهرة سيلز'};
+var SEED=['SAL09182','SAL09097','SAL4574','SAL08529','SAL4668','SAL09194','SAL09203'];
+var DATA=null,CMP=null,mainQ='';
+function e(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function f(n){return n==null||isNaN(n)?'—':Math.round(Number(n)).toLocaleString('ar-EG')}
+function stAr(s){return{live:'لايف','index-only':'فهرس','not-found':'مش موجود',blocked:'محظور','not-checked':'لسه ما اتفحصش',waiting:'لسه ما اتفحصش'}[s]||s||'—'}
+function comm(a){if(a.after&&a.erp&&a.after>a.erp)return 1-a.erp/a.after;
+ return /ثلاج|غسال|بوتاجاز|تكييف|شاش|سخان|ديب|فريزر|مجفف|غسالة أطباق/.test((a.cat||'')+' '+(a.name||''))?0.064:0.10}
+function suggested(a){return a.erp?Math.round((a.erp+200)/(1-comm(a))):null}
+function lowOf(a){var best=null;Object.keys(PLAT).forEach(function(k){var c=(a.platforms||{})[k];if(c&&c.price&&(!best||c.price<best.c.price))best={k:k,c:c}});return best}
+function favs(){try{var v=JSON.parse(localStorage.getItem('zabtahaFavV14')||'null');if(Array.isArray(v))return v}catch(err){}
+ try{localStorage.setItem('zabtahaFavV14',JSON.stringify(SEED))}catch(err){} return SEED.slice()}
+function saveFavs(v){try{localStorage.setItem('zabtahaFavV14',JSON.stringify(v))}catch(err){}}
+window.v14ToggleFav=function(sku){var v=favs();var i=v.indexOf(sku);if(i>-1)v.splice(i,1);else v.push(sku);saveFavs(v);renderMain();renderFav()};
+window.v14MainQ=function(v){mainQ=v.trim().toLowerCase();renderMainList()};
+function starBtn(a){var on=favs().indexOf(a.sku)>-1;return '<button class="v14-star'+(on?' on':'')+'" onclick="v14ToggleFav(\''+e(a.sku)+'\')">'+(on?'⭐ في المفضلة':'☆ ضيف للمفضلة')+'</button>'}
+function prodCard(a,extra){
+ var low=lowOf(a),sug=suggested(a);
+ var chips=Object.keys(PLAT).map(function(k){var c=(a.platforms||{})[k]||{};
+  return '<span class="v14-chip '+(c.price?'good':(c.status==='blocked'?'bad':''))+'">'+PLAT[k]+': '+(c.price?f(c.price)+' ('+stAr(c.status)+')':stAr(c.status))+(c.checked_at?' • '+e(c.checked_at):'')+'</span>'}).join('');
+ return '<div class="v14-card">'+starBtn(a)+'<b>إيجنت #'+a.n+' — '+e(a.name)+'</b><br><small class="mut">'+e(a.sku)+' • موديل '+e(a.model||'—')+' • '+e(a.cat||'')+'</small>'
+  +'<br>مخزون <b>'+f(a.qty)+'</b> • ERP <b>'+f(a.erp)+' جنيه</b> • مقترح بالشحن 200: <b>'+f(sug)+' جنيه</b> <small class="mut">((ERP+200)÷(1−عمولة '+Math.round(comm(a)*1000)/10+'%))</small>'
+  +(low?'<br>أقل سوق: <b>'+f(low.c.price)+' جنيه على '+PLAT[low.k]+'</b> ('+stAr(low.c.status)+')'+(low.c.checked_at?' • '+e(low.c.checked_at):'')+(low.c.price<a.erp?' <span class="flag">⚠️ تحت ERP بفرق '+f(a.erp-low.c.price)+'</span>':''):'<br><span class="mut">مفيش سعر سوق واصل لحد دلوقتي.</span>')
+  +(extra||'')+'<div>'+chips+'</div></div>';
+}
+function agents(){return (DATA&&DATA.agents)||[]}
+function renderMain(){
+ var box=document.getElementById('v14Main');if(!box)return;
+ if(!DATA){box.innerHTML='<div class="card"><h2>الرئيسية — المنتجات والتقارير والتنبيهات</h2><p class="mut">⏳ بيحمّل بيانات الإيجنتات...</p></div>';return}
+ var list=agents(),priced=0,fail=0,under=[];
+ list.forEach(function(a){Object.keys(PLAT).forEach(function(k){var c=(a.platforms||{})[k];if(c&&c.price)priced++;else fail++});
+  var low=lowOf(a);if(low&&low.c.price<a.erp)under.push({a:a,low:low})});
+ under.sort(function(x,y){return (y.a.erp-y.low.c.price)-(x.a.erp-x.low.c.price)});
+ var alerts=CMP?CMP.data.filter(function(r){return r.alert}):[];
+ var html='<div class="card"><h2>الرئيسية — المنتجات والتقارير والتنبيهات</h2>'
+  +'<p class="mut">نتاشا المدير العام ← 7 مديرين منصات ← '+f(list.length)+' إيجنت منتج، كل إيجنت على الـ7 منصات كلهم. آخر تحديث: '+e(DATA.updated)+' بتوقيت القاهرة'+(CMP?' • شيت المقارنة '+e(CMP.updated)+' ('+f(CMP.products)+' منتج)':'')+'.</p>'
+  +'<div class="v14-kpis">'
+  +'<div class="v14-kpi"><span>إيجنتات منتجات</span><b>'+f(list.length)+'</b><small>تقارير وصلت '+f(DATA.reports_received)+'/'+f(list.length)+'</small></div>'
+  +'<div class="v14-kpi"><span>أسعار واصلة</span><b>'+f(priced)+'</b><small>من '+f(list.length*7)+' خانة</small></div>'
+  +'<div class="v14-kpi"><span>🚨 تعذر/ناقص</span><b>'+f(fail)+'</b><small>مبلّغ في الشات بالمنصة والسبب</small></div>'
+  +'<div class="v14-kpi"><span>⚠️ كسر سعر تحت ERP</span><b>'+f(under.length)+'</b><small>تنبيهات المقارنة: '+f(alerts.length)+'</small></div></div>'
+  +'<h3>🚨 أهم التنبيهات — أكبر كسر سعر تحت ERP</h3>'
+  +(under.slice(0,5).map(function(u){return prodCard(u.a)}).join('')||'<p class="mut">مفيش كسر سعر مسجل.</p>')
+  +'<h3>📦 المنتجات — أكبر مخزون الأول</h3>'
+  +'<input placeholder="ابحث باسم / كود SAL / موديل / تصنيف" value="'+e(mainQ)+'" oninput="v14MainQ(this.value)" style="width:100%">'
+  +'<div id="v14MainList"></div></div>';
+ box.innerHTML=html;renderMainList();
+}
+function renderMainList(){
+ var box=document.getElementById('v14MainList');if(!box||!DATA)return;
+ var list=agents().filter(function(a){return !mainQ||(a.sku+' '+a.name+' '+(a.model||'')+' '+(a.cat||'')).toLowerCase().indexOf(mainQ)>-1})
+  .sort(function(a,b){return (b.qty||0)-(a.qty||0)});
+ box.innerHTML='<p class="mut small">الظاهر '+f(Math.min(60,list.length))+' من '+f(list.length)+' منتج</p>'
+  +list.slice(0,60).map(function(a){return prodCard(a)}).join('')
+  +(list.length?'':'<p class="mut">مفيش منتج مطابق للبحث.</p>');
+}
+function renderRadar(){
+ var box=document.getElementById('v14Radar');if(!box)return;
+ if(!DATA){box.innerHTML='<div class="card"><h2>الرادار</h2><p class="mut">⏳ بيحمّل...</p></div>';return}
+ var list=agents();
+ var mgrs=Object.keys(PLAT).map(function(k){
+  var priced=0,live=0,idx=0,blocked=0,nf=0,nc=0;
+  list.forEach(function(a){var c=(a.platforms||{})[k]||{};if(c.price){priced++;if(c.status==='live')live++;else idx++}
+   else if(c.status==='blocked')blocked++;else if(c.status==='not-found')nf++;else nc++});
+  return '<div class="v14-card"><b>مدير '+PLAT[k]+'</b><br>✅ فيه سعر <b>'+f(priced)+'</b> (لايف '+f(live)+' • فهرس '+f(idx)+')<br>'
+   +'🚨 محظور '+f(blocked)+' • مش موجود '+f(nf)+' • لسه ما اتفحصش '+f(nc)+'<br><small class="mut">بيتابع خانة '+PLAT[k]+' عند الـ'+f(list.length)+' إيجنت كلهم وبيبلغ نتاشا.</small></div>';
+ }).join('');
+ var latest=list.slice().sort(function(a,b){return String(b.checked_at_cairo||'').localeCompare(String(a.checked_at_cairo||''))||(b.qty||0)-(a.qty||0)}).slice(0,20);
+ var q=[];try{q=JSON.parse(localStorage.getItem('zabtahaFetchQueue')||'[]')}catch(err){}
+ box.innerHTML='<div class="card"><h2>الرادار — حالة الفحص على الـ7 منصات</h2>'
+  +'<div class="v14-card" style="text-align:center"><b>نتاشا — المدير العام</b><br>⬇ تحتها <b>7 مديرين منصات</b>: أمازون، نون، جوميا، رنين، راية، أمان، القاهرة سيلز<br>⬇ تحتهم <b>'+f(list.length)+' إيجنت منتج</b> بنفس ترتيب الشركة، وكل إيجنت بيجيب سعر منتجه من الـ7 منصات كلهم</div>'
+  +'<p class="mut">تقارير وصلت '+f(DATA.reports_received)+'/'+f(list.length)+' • آخر دفعة/تحديث: '+e(DATA.updated)+' بتوقيت القاهرة. «فهرس» مش لايف، و«محظور» مش معناها مش موجود.</p>'
+  +(q.length?'<div class="v14-card"><b>⏳ طابور فحص طلبته من الشات ('+f(q.length)+')</b><br>'+q.map(function(o,i){return (i+1)+'. '+e(o.sku)+' — '+e(o.name||'')}).join('<br>')+'<br><small class="mut">هيتفحصوا في أول الدفعة الجاية.</small></div>':'')
+  +'<h3>الـ7 مديرين منصات</h3><div class="v14-mgrs">'+mgrs+'</div>'
+  +'<h3>آخر فحوصات الإيجنتات</h3>'
+  +latest.map(function(a){var low=lowOf(a);var fails=Object.keys(PLAT).filter(function(k){return !((a.platforms||{})[k]||{}).price});
+    return '<div class="v14-card"><b>إيجنت #'+a.n+' — '+e(a.sku)+' '+e(a.model||'')+'</b> <small class="mut">مخزون '+f(a.qty)+' • ERP '+f(a.erp)+'</small><br>'
+    +(low?'أقل سعر <b>'+f(low.c.price)+' على '+PLAT[low.k]+'</b> ('+stAr(low.c.status)+')':'مفيش سعر واصل')
+    +(fails.length?'<br><span class="flag">🚨 تعذر من: '+fails.map(function(k){return PLAT[k]}).join('، ')+'</span>':'')
+    +'<br><small class="mut">آخر فحص: '+e(a.checked_at_cairo||'لسه ما وصلش')+'</small></div>'}).join('')
+  +'</div>';
+}
+function favRows(){
+ var by={};agents().forEach(function(a){by[a.sku]=a});
+ return favs().map(function(sku){return by[sku]}).filter(Boolean)
+  .map(function(a){var sug=suggested(a);return{a:a,sug:sug,value:(a.qty||0)*(sug||0),low:lowOf(a)}})
+  .sort(function(x,y){return y.value-x.value});
+}
+function renderFav(){
+ var box=document.getElementById('v14Fav');if(!box)return;
+ if(!DATA){box.innerHTML='<div class="card"><h2>المفضلة ⭐ خطة الـ3 مليون</h2><p class="mut">⏳ بيحمّل...</p></div>';return}
+ var rows=favRows(),total=rows.reduce(function(s,r){return s+r.value},0),goal=3000000;
+ var pct=Math.min(100,total/goal*100);
+ box.innerHTML='<div class="card"><h2>المفضلة ⭐ خطة الـ3 مليون</h2>'
+  +'<p class="mut">دي قائمة الشغل اللي هنختار منها خطة البيع لحد 31 ديسمبر 2026. ضيف وشيل بالنجمة من الرئيسية، وكل حاجة بتتحفظ على جهازك. اللي تحت ده <b>مقترح بداية — غيّره براحتك</b>، مش اختيارك النهائي.</p>'
+  +'<div class="v14-kpis"><div class="v14-kpi"><span>قيمة مخزون المفضلة بالمقترح</span><b>'+f(total)+' ج</b><small>'+f(rows.length)+' منتج</small></div>'
+  +'<div class="v14-kpi"><span>الهدف</span><b>3,000,000 ج</b><small>قبل 31 ديسمبر 2026</small></div>'
+  +'<div class="v14-kpi"><span>الباقي</span><b>'+f(Math.max(0,goal-total))+' ج</b><small>'+(total>=goal?'وصلنا الهدف بالمخزون ده 🎉':'لسه محتاجين منتجات/مبيعات تكمل')+'</small></div>'
+  +'<div class="v14-kpi"><span>التقدم</span><b>'+pct.toFixed(1)+'%</b><small>من قيمة المخزون بالمقترح</small></div></div>'
+  +'<div class="v14-bar"><i style="width:'+pct+'%"></i></div>'
+  +'<div class="ag-tools" style="display:flex;gap:6px;flex-wrap:wrap;margin:10px 0"><button class="gold" onclick="v14FavExport(\'xlsx\')">⬇ Excel المفضلة</button><button class="alt" onclick="v14FavExport(\'csv\')">⬇ CSV</button></div>'
+  +(rows.map(function(r){return prodCard(r.a,'<br>💰 قيمة المخزون بالمقترح: <b>'+f(r.value)+' جنيه</b> ('+f(r.a.qty)+' × '+f(r.sug)+')')}).join('')
+    ||'<p class="mut">المفضلة فاضية — روح الرئيسية ودوس ☆ على المنتجات اللي عايز تشتغل عليها.</p>')
+  +'</div>';
+}
+window.v14FavExport=function(kind){
+ var rows=favRows().map(function(r){return{'الكود':r.a.sku,'المنتج':r.a.name,'الموديل':r.a.model||'','المخزون':r.a.qty,'ERP':r.a.erp,
+  'أقل سوق':r.low?r.low.c.price:'','منصة الأقل':r.low?PLAT[r.low.k]:'','حالة الأقل':r.low?stAr(r.low.c.status):'',
+  'المقترح بالشحن 200':r.sug,'قيمة المخزون بالمقترح':r.value}});
+ if(!rows.length)return alert('المفضلة فاضية');
+ if(kind==='xlsx'&&typeof XLSX!=='undefined'){
+  var wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows),'المفضلة خطة 3 مليون');
+  var blob=new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+  if(typeof saveBlob==='function')saveBlob('المفضلة-خطة-3-مليون.xlsx',blob);
+  else{var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='favorites.xlsx';a.click()}
+  return;
+ }
+ var keys=Object.keys(rows[0]);
+ var csv='﻿'+keys.join(',')+'\n'+rows.map(function(r){return keys.map(function(k){return '"'+String(r[k]==null?'':r[k]).replace(/"/g,'""')+'"'}).join(',')}).join('\n');
+ var b=new Blob([csv],{type:'text/csv;charset=utf-8'});var a2=document.createElement('a');
+ a2.href=URL.createObjectURL(b);a2.download='المفضلة-خطة-3-مليون.csv';a2.click();
+};
+function build(){
+ var main=document.querySelector('main'),nav=document.querySelector('nav');
+ if(!main||!nav)return false;
+ if(!document.getElementById('tab-main3')){
+  [['tab-main3','v14Main'],['tab-radar3','v14Radar'],['tab-fav3','v14Fav']].forEach(function(pair){
+   var sec=document.createElement('section');sec.id=pair[0];sec.className='tab';
+   sec.innerHTML='<div id="'+pair[1]+'"></div>';main.insertBefore(sec,main.firstChild);
+  });
+ }
+ var items=[['main3','الرئيسية'],['radar3','الرادار'],['agents','شات الإيجنت'],['fav3','المفضلة ⭐']];
+ var cur=[].slice.call(nav.children).map(function(b){return b.getAttribute('data-v14')}).join(',');
+ if(cur!=='main3,radar3,agents,fav3'){
+  nav.innerHTML=items.map(function(it){return '<button data-v14="'+it[0]+'" onclick="v14Go(\''+it[0]+'\',this)">'+it[1]+'</button>'}).join('');
+ }
+ return true;
+}
+window.v14Go=function(t,b){
+ document.querySelectorAll('.tab').forEach(function(x){x.classList.remove('on')});
+ var sec=document.getElementById('tab-'+t);if(sec)sec.classList.add('on');
+ document.querySelectorAll('nav button').forEach(function(x){x.classList.remove('on')});
+ if(b)b.classList.add('on');
+ if(t==='agents'){if(typeof renderAgents==='function')renderAgents(true);
+  setTimeout(function(){if(window.__agChat)window.__agChat.ensureTools();
+   var box=document.querySelector('#tab-agents .ag-chat');if(box)box.scrollTop=box.scrollHeight;
+   var form=document.querySelector('#tab-agents .ag-chat-form');
+   if(form){form.scrollIntoView({block:'end'});window.scrollBy(0,90)}
+   if(box)box.scrollTop=box.scrollHeight;},150);}
+ if(t==='main3')renderMain();if(t==='radar3')renderRadar();if(t==='fav3')renderFav();
+ window.scrollTo(0,0);
+};
+function load(){
+ Promise.all([
+  fetch('agents.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).catch(function(){return null}),
+  fetch('compare.json?v=14').then(function(r){return r.ok?r.json():null}).catch(function(){return null})
+ ]).then(function(res){if(res[0]&&res[0].agents)DATA=res[0];if(res[1])CMP=res[1];
+  renderMain();renderRadar();renderFav();});
+}
+function init(){
+ if(!build()){setTimeout(init,300);return}
+ renderMain();renderRadar();renderFav();load();
+ var btn=document.querySelector('nav button[data-v14="main3"]');
+ if(!window.__v14Landed){window.__v14Landed=true;window.v14Go('main3',btn)}
+ setInterval(build,1000);
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+})();
+</script>
+<!-- V14-SIMPLE-END -->
 </body></html>
