@@ -727,17 +727,6 @@ async function unlockERP(pin){
  const gz=await crypto.subtle.decrypt({name:"AES-GCM",iv:b64d(ERP_ENC.iv)},key,b64d(ERP_ENC.data));
  const stream=new Blob([gz]).stream().pipeThrough(new DecompressionStream("gzip"));
  return JSON.parse(await new Response(stream).text())}
-function seedFeed(){
- let bySku={};rows.forEach(r=>bySku[r.sku]=r);let n=0;
- const platMap={amazon:'Amazon',jumia:'Jumia',noon:'Noon',aman:'Aman',raneen:'Raneen',raya:'Raya',cairosales:'CairoSales'};
- Object.entries(PRICE_FEED.data||{}).forEach(([sku,plats])=>{let r=bySku[sku];if(!r)return;
-  Object.entries(plats).forEach(([pk,v])=>{let plat=platMap[pk];if(!plat||!v.price)return;
-   let key=(r.model||r.sku)+'|'+plat,old=radarCache[key];
-   if(!old||!old.price){radarCache[key]={status:'تمام (شيت اليوم)',platform:plat,price:v.price,seller:v.seller||'',link:v.url||searchUrl(plat,r.model||sku),time:(v.date||PRICE_FEED.updated)+'T12:00:00',source:'شيت اليوم '+PRICE_FEED.updated};n++}
-   let skuKey=sku+'|'+plat;if(!radarCache[skuKey])radarCache[skuKey]=radarCache[key];
-  })});
- try{localStorage.setItem('radarCache',JSON.stringify(radarCache))}catch(e){}
- return n}
 
 // ===== Web parity extras: fast parallel search + live feed =====
 const BRAND_EN={'زانوسي':'Zanussi','اليكترولكس':'Electrolux','إليكترولكس':'Electrolux','بيكو':'Beko','سامسونج':'Samsung','هاير':'Haier','فريش':'Fresh','توشيبا':'Toshiba','شارب':'Sharp','كريازي':'Kiriazi','يونيون اير':'Unionaire','وايت بوينت':'White Point','بلو بوينت':'BluePoint','تورنيدو':'Tornado','ميديا':'Midea','بوش':'Bosch','أريستون':'Ariston','اريستون':'Ariston','اندست':'Indesit','إندست':'Indesit','كاندي':'Candy','اوليمبيك':'Olympic','أوليمبيك':'Olympic','باساب':'Passap','هيرو':'Hero','اكاي':'Akai','أكاي':'Akai','اتلانتيك':'Atlantic','أتلانتيك':'Atlantic','بلاك اند ديكر':'Black+Decker'};
@@ -761,34 +750,8 @@ nameMatchPrice=function(html,r){let p=_nameMatch(html,r);if(p.price||p.captcha)r
  let specOk=nums.some(n=>txt.includes(n));
  if(brandOk&&specOk){let q=parsePrice(html,'',r.price);if(q.price)return{status:'تمام (براند+مواصفة)',price:q.price,seller:q.seller||''}}
  return p};
-// Parallel fast queue (web): 4 workers, cache skip <30min, speed/ETA progress
+// Queue state (webRefresh itself is defined in the fast-routes module below)
 let webQ={running:false,paused:false,stopped:false};
-async function webRefresh(scope){
- if(webQ.running){alert('التحديث شغال');return}
- let list=rows.filter(r=>validModel(r.model)&&(includeZeroStock()||(+r.qty||0)>0)&&(scope==='fav'?r.fav:scope==='selected'?r.radarSel:true));
- if(!list.length){alert('مفيش منتجات بموديل واضح في النطاق ده');return}
- let items=[];list.forEach(r=>PLATFORMS.forEach(p=>items.push({r,plat:p[0]})));
- let done=0,ok=0,cached=0,blocked=0,notfound=0,t0=Date.now();
- webQ={running:true,paused:false,stopped:false};
- const prog=()=>{let mins=(Date.now()-t0)/60000,rate=done/Math.max(mins,0.01),eta=rate?Math.ceil((items.length-done)/rate):0;
-  let txt='بيحدث بسرعة: '+done+'/'+items.length+' | بسعر '+ok+' | كاش '+cached+' | محظور '+blocked+' | مش موجود '+notfound+' | السرعة '+Math.round(rate)+'/دقيقة'+(eta?' | فاضل ~'+eta+' دقيقة':'');
-  ['queueProg','radarMsg','priceProgress'].forEach(id=>{let e=document.getElementById(id);if(e)e.textContent=txt});
-  let bar=document.getElementById('queueBar');if(bar)bar.style.width=Math.round(done*100/items.length)+'%'};
- let idx=0;
- async function worker(){while(idx<items.length&&!webQ.stopped){
-   while(webQ.paused&&!webQ.stopped)await new Promise(x=>setTimeout(x,500));
-   let it=items[idx++];if(!it)break;
-   let key=(it.r.model||it.r.sku)+'|'+it.plat,c=radarCache[key];
-   if(c&&c.price&&(Date.now()-new Date(c.time).getTime())<30*60000){cached++;done++;prog();continue}
-   let rec;try{rec=await refreshOne(it.r,it.plat)}catch(e){rec={status:'محظور/تعذر'}}
-   if(rec&&rec.price)ok++;else if(rec&&/مش موجود/.test(rec.status||''))notfound++;else blocked++;
-   done++;prog();
- }}
- prog();
- await Promise.all([worker(),worker(),worker(),worker()]);
- webQ.running=false;
- localStorage.setItem('lastPriceUpdate',Date.now());showLastPriceUpdate();renderAll();prog();
-}
 if(!window.Android){
  refreshRadar=function(selectedOnly){webRefresh(selectedOnly==='fav'?'fav':selectedOnly?'selected':'all')};
  pauseQueue=function(){webQ.paused=true};
@@ -926,16 +889,6 @@ function liveBanner(msg){let b=document.getElementById('liveAlert');if(!b){b=doc
   document.querySelector('#tab-home').prepend(b)}
  b.textContent=msg;b.style.transition='none';b.style.background='#ffe08a';
  setTimeout(()=>{b.style.transition='background 1.5s';b.style.background='#fff3cd'},50)}
-async function pollFeed(){
- try{let r=await fetch('prices.json?t='+Date.now());if(!r.ok)return;let feed=await r.json();
-  let stamp=feed.updated+'/'+feed.prices;
-  if(stamp!==lastFeedStamp){let before=Object.values(radarCache).filter(c=>c.price).length;
-   PRICE_FEED.data=feed.data;PRICE_FEED.updated=feed.updated;let n=seedFeed();renderAll();
-   liveBanner('🔴 أسعار حية: آخر فيد '+feed.updated+' — '+feed.prices+' سعر لـ'+feed.products+' منتج (اتفحص '+new Date().toLocaleTimeString('ar-EG')+')');
-   lastFeedStamp=stamp}
- }catch(e){}
-}
-setInterval(pollFeed,60000);
 setInterval(()=>{if(rows.length&&!webQ.running)webRefresh('fav')},15*60000);
 document.addEventListener('DOMContentLoaded',()=>{
  let d=document.createElement('div');d.className='card';
@@ -2450,8 +2403,8 @@ function init(){
  var repBtn=[].slice.call(nav.children).find(function(x){return x.textContent.trim()==='تقارير'});
  if(repBtn)nav.insertBefore(b,repBtn);else nav.appendChild(b);
  Promise.all([
-  fetch('compare.json?v=11').then(function(r){return r.json()}),
-  fetch('prices.json?v=11').then(function(r){return r.json()}).catch(function(){return null})
+  fetch('compare.json?v=12').then(function(r){return r.json()}),
+  fetch('prices.json?v=12').then(function(r){return r.json()}).catch(function(){return null})
  ]).then(function(res){
   DATA=res[0];var pr=res[1];
   if(pr&&pr.data)DATA.data.forEach(function(r){r.meta=pr.data[r.sku]||{}});
