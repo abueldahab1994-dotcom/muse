@@ -1575,11 +1575,88 @@ function agentMemoryHtml(x,localObs){
 
 window.agentChatSetFilter=function(v){agentChatFilter=v;agentChatLimit=60;agentChatMenuOpen=false;agentChatStickBottom=false;agentChatResetScroll=true;renderAgents(true)};
 window.agentChatMore=function(){agentChatLimit+=120;agentChatStickBottom=false;agentChatResetScroll=false;renderAgents(true)};
+var agentChatReplyLimit={}, agentChatTypingId=null, agentChatScrollToId=null;
+function missingPlatKeys(x){return Object.keys(PLAT).filter(function(k){return !x.plats[k].price})}
+function chatScope(list,target){
+ if(target&&target.indexOf('تصنيف ')===0){var cat=target.slice(6);return list.filter(function(x){return x.p.cat===cat})}
+ return list.slice();
+}
+function buildChatReplies(msg,list){
+ var text=String(msg.text||''), low=text.toLowerCase();
+ var scope=chatScope(list,msg.target);
+ var platKey=null;
+ Object.keys(PLAT).forEach(function(k){if(text.indexOf(PLAT[k])>-1)platKey=k});
+ var specific=null, mNum=text.match(/(?:إيجنت|ايجنت|agent)\s*#?\s*(\d{1,3})/i);
+ if(mNum)specific=list.find(function(x){return x.p.n===+mNum[1]})||null;
+ if(!specific)specific=list.find(function(x){
+   return (x.p.sku&&low.indexOf(String(x.p.sku).toLowerCase())>-1)
+       || (x.p.model&&String(x.p.model).length>3&&low.indexOf(String(x.p.model).toLowerCase())>-1);
+ })||null;
+ var missingIntent=/(مشكل|مشاكل|سعر|اسعار|أسعار|مجب|مجاب|ناقص|محظور|مش موجود|مين|فيكو|فيكم|عنده|عندك|تقرير|فوري|رد|ردوا|كلم)/.test(text);
+ var recipients=[], kind='ack';
+ if(specific){recipients=[specific];kind='specific'}
+ else if(missingIntent){
+   kind='missing';
+   recipients=scope.filter(function(x){
+     return platKey?!x.plats[platKey].price:missingPlatKeys(x).length>0;
+   }).sort(function(a,b){return ((b.p.qty||0)-(a.p.qty||0))||(missingPlatKeys(b).length-missingPlatKeys(a).length)});
+ }else{
+   recipients=scope.sort(function(a,b){return (b.p.qty||0)-(a.p.qty||0)});
+ }
+ msg.replyKind=kind;
+ msg.replyPlat=platKey||'';
+ msg.replyAgents=recipients.map(function(x){return x.p.n});
+ msg.replyTotal=recipients.length;
+ msg.repliedAt=new Date().toLocaleString('ar-EG',{timeZone:'Africa/Cairo'});
+ delete msg.pendingReplies;
+ return msg;
+}
+function ensureChatReplies(list){
+ var a=myChat(), changed=false;
+ a.forEach(function(msg){
+   if(!msg.id){msg.id='m'+Date.parse(msg.ts||'')+'-'+Math.random().toString(36).slice(2,7);changed=true}
+   if(!msg.pendingReplies&&!msg.replyAgents){buildChatReplies(msg,list);changed=true}
+ });
+ if(changed){try{localStorage.setItem('zabtahaAgentChat',JSON.stringify(a))}catch(e){}}
+ return a;
+}
+function agentReplyBody(x,msg){
+ var missing=missingPlatKeys(x);
+ var got=Object.keys(PLAT).filter(function(k){return x.plats[k].price})
+   .map(function(k){return PLAT[k]+' '+f(x.plats[k].price)+' ('+stAr(x.plats[k].status)+')'});
+ var head='منتجي: '+e(x.p.model)+' ('+e(x.p.sku)+') • '+e(x.p.cat)+' • مخزون '+f(x.p.qty);
+ if(msg.replyKind==='missing'||(msg.replyKind==='specific'&&missing.length)){
+   return 'أنا عندي مشكلة يا عماد 🚨<br>'+head+'<br>'
+     +'مقدرتش أجيب سعر: '+missing.map(function(k){return '<b>'+PLAT[k]+'</b> ('+stAr(x.plats[k].status)+')'}).join('، ')+'.<br>'
+     +(got.length?('اللي جبته: '+got.join(' • ')+'.<br>'):'لسه مجبتش سعر من أي منصة.<br>')
+     +'ده تقريري الفوري ومش ساكت — المنصات الناقصة محتاجة إعادة فحص، وأنا مستني توجيهك.'
+     +'<br><small class="mut">آخر فحص: '+e(x.rep.checked_at_cairo||'—')+'</small>';
+ }
+ if(!missing.length){
+   return 'أنا تمام يا عماد ✅<br>'+head+'<br>جبت السعر من السبع منصات كلها: '+got.join(' • ')
+     +(x.low?('<br>الأقل '+f(x.low[1].price)+' جنيه على '+PLAT[x.low[0]]+'.'):'');
+ }
+ return 'حاضر يا عماد، سمعتك 👂<br>'+head+'<br>'
+   +(got.length?('اللي جبته: '+got.join(' • ')+'.<br>'):'')
+   +'🚨 ولسه ناقصني سعر: '+missing.map(function(k){return PLAT[k]+' ('+stAr(x.plats[k].status)+')'}).join('، ')
+   +' — ده تقريري الفوري ومستني توجيهك.';
+}
+window.agentChatMoreReplies=function(id){
+ agentChatReplyLimit[id]=(agentChatReplyLimit[id]||30)+90;
+ agentChatStickBottom=false;agentChatResetScroll=false;renderAgents(true);
+};
 window.agentChatSend=function(){
  var inp=document.getElementById('agChatText');
  var t=(inp?inp.value:agentChatDraft).trim();if(!t)return;
- var a=myChat();a.unshift({text:t,target:agentChatTarget,ts:new Date().toISOString(),time:new Date().toLocaleString('ar-EG',{timeZone:'Africa/Cairo'})});
- localStorage.setItem('zabtahaAgentChat',JSON.stringify(a));agentChatDraft='';agentChatStickBottom=true;agentChatResetScroll=true;renderAgents(true);
+ var id='m'+Date.now()+'-'+Math.random().toString(36).slice(2,7);
+ var a=myChat();a.unshift({id:id,text:t,target:agentChatTarget,pendingReplies:true,ts:new Date().toISOString(),time:new Date().toLocaleString('ar-EG',{timeZone:'Africa/Cairo'})});
+ localStorage.setItem('zabtahaAgentChat',JSON.stringify(a));agentChatDraft='';
+ agentChatTypingId=id;agentChatScrollToId=id;agentChatStickBottom=false;agentChatResetScroll=false;renderAgents(true);
+ setTimeout(function(){
+   var list=allMerged(), arr=myChat(), msg=arr.find(function(x){return x.id===id});
+   if(msg){buildChatReplies(msg,list);try{localStorage.setItem('zabtahaAgentChat',JSON.stringify(arr))}catch(e){}}
+   agentChatTypingId=null;agentChatScrollToId=id;agentChatStickBottom=false;agentChatResetScroll=false;renderAgents(true);
+ },900);
 };
 window.agentChatCopy=function(){
  var a=myChat();if(!a.length)return alert('لسه مفيش رسايل منك في الشات');
@@ -1693,7 +1770,7 @@ function agentChatHtml(list,reports,localObs){
   +'</select>'
   +'<button class="wa-menu-btn" onclick="agentChatCopy()">📋 انسخ رسايلي لواتساب الشغل</button>'
   +'<button class="wa-menu-btn" onclick="closeAgentChat()">📋 تقارير الإيجنتات والهيكل</button>'
-  +'<small class="mut">الحالة من آخر تقرير وصل من كل إيجنت وبتتحدث كل 30 ثانية. رسايلك بتتحفظ على جهازك، والإيجنت بيرد هنا بتقريره لما يشتغل على مهمة جديدة.</small>'
+  +'<small class="mut">الحالة من آخر تقرير وصل من كل إيجنت وبتتحدث كل 30 ثانية. رسايلك بتتحفظ على جهازك، والإيجنتات بيردوا عليك هنا فورًا من آخر تقاريرهم — اللي عنده سعر ناقص بيبلغ بمنتجه والمنصة والسبب.</small>'
   +'</div>';
  html+='<div class="ag-chat wa-chat">';
  html+='<div class="wa-date">اليوم</div>';
@@ -1725,9 +1802,29 @@ function agentChatHtml(list,reports,localObs){
     +agentMemoryHtml(x,localObs)
     +'<span class="wa-meta">'+waTime(x.rep.checked_at_cairo)+'</span></div>';
  }).join('')||'<div class="wa-notice">مفيش رسايل مطابقة للبحث أو الفلتر ده.</div>';
- html+=myChat().slice().reverse().map(function(m){
-   return '<div class="ag-msg me"><b>عماد ← '+e(m.target)+'</b><br>'+e(m.text).replace(/\n/g,'<br>')
+ var byNum={};list.forEach(function(x){byNum[x.p.n]=x});
+ html+=ensureChatReplies(list).slice().reverse().map(function(m){
+   var out='<div class="ag-msg me" data-mymsg="'+e(m.id||'')+'"><b>عماد ← '+e(m.target)+'</b><br>'+e(m.text).replace(/\n/g,'<br>')
     +'<span class="wa-meta">'+waTime(m.time)+'<span class="wa-ticks">✓✓</span></span></div>';
+   if(m.pendingReplies||agentChatTypingId===m.id){
+     out+='<div class="ag-msg sys">✍️ الإيجنتات بيكتبوا الرد دلوقتي…</div>';
+   }else if(m.replyAgents){
+     var total=m.replyTotal!=null?m.replyTotal:m.replyAgents.length;
+     out+='<div class="ag-msg sys"><b>نتاشا 📌</b> رد عليك <b>'+f(total)+'</b> إيجنت'
+       +(m.replyKind==='missing'?' عندهم سعر ناقص من السبع منصات، وكل واحد مبلغ بمنتجه والمنصات اللي مقدرش يجيب سعرها وسببها.':' من آخر تقاريرهم الحقيقية.')
+       +'</div>';
+     var lim=agentChatReplyLimit[m.id]||30;
+     out+=m.replyAgents.slice(0,lim).map(function(n){
+       var x=byNum[n];if(!x)return '';
+       return '<div class="ag-msg" data-agent="'+x.p.n+'"><span class="wa-sender" style="color:'+waColor(x.p.n)+'">إيجنت #'+x.p.n+'</span> '
+         +'<span class="ag-pill '+agentStatus(x).key+'">'+agentStatus(x).label+'</span><br>'
+         +agentReplyBody(x,m)
+         +'<span class="wa-meta">'+waTime(m.repliedAt||m.time)+'</span></div>';
+     }).join('');
+     if(total>lim)out+='<button class="wa-older" onclick="agentChatMoreReplies(\''+m.id+'\')">⬇ ورّيني ردود إيجنتات أكتر ('+lim+' من '+f(total)+')</button>';
+     if(!total)out+='<div class="ag-msg sys">مفيش إيجنت عنده سعر ناقص في النطاق ده ✅</div>';
+   }
+   return out;
  }).join('');
  html+='</div>';
  html+='<div class="wa-composer'+(agentChatDraft.trim()?' has-text':'')+'" id="waComposer">'
@@ -1842,7 +1939,9 @@ window.renderAgents=function(force){
  (chatBox||box).querySelectorAll('details.ag-mem').forEach(function(d){if(openMem[d.getAttribute('data-mem')])d.open=true});
  var newChat=chatBox?chatBox.querySelector('.ag-chat'):null;
  if(newChat){
-  if(agentChatStickBottom)newChat.scrollTop=newChat.scrollHeight;else if(agentChatResetScroll)newChat.scrollTop=0;
+  var _myEl=agentChatScrollToId?newChat.querySelector('[data-mymsg="'+agentChatScrollToId+'"]'):null;
+  if(_myEl){newChat.scrollTop=Math.max(0,_myEl.offsetTop-8);agentChatScrollToId=null}
+  else if(agentChatStickBottom)newChat.scrollTop=newChat.scrollHeight;else if(agentChatResetScroll)newChat.scrollTop=0;
   else if(chatAnchor){var anch=newChat.querySelector('.ag-msg[data-agent="'+chatAnchor+'"]');newChat.scrollTop=anch?Math.max(0,anch.offsetTop-chatAnchorOff):chatTop}
   else newChat.scrollTop=chatTop;
  }
