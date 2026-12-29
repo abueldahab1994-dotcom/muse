@@ -1,0 +1,10 @@
+{
+  "apps": {
+    "dahabadmin": {
+      "versionCode": 4,
+      "versionName": "1.3.0",
+      "url": "https://raw.githubusercontent.com/abueldahab1994-dotcom/muse/main/dahab-updates/dahabadmin.apk",
+      "notes": "طلبات الموقع الحقيقية بتفاصيلها جوه التطبيق"
+    }
+  }
+}
