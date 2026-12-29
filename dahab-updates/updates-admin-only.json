@@ -1,0 +1,10 @@
+{
+  "apps": {
+    "dahabadmin": {
+      "versionCode": 5,
+      "versionName": "1.4.0",
+      "url": "https://raw.githubusercontent.com/abueldahab1994-dotcom/muse/main/dahab-updates/dahabadmin.apk",
+      "notes": "دخول محفوظ دايمًا وتحديث تلقائي عند الفتح وتصليح ظهور البيانات"
+    }
+  }
+}
